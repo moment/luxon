@@ -72,6 +72,19 @@ test("Duration#plus maintains invalidity", () => {
   expect(dur.invalidReason).toBe("because");
 });
 
+test.each(["plus", "minus"])(
+  "Duration#%s propagates an invalid right-hand duration",
+  (operation) => {
+    const duration = Duration.fromObject({ minutes: 5 }),
+      invalid = Duration.fromISO("not a duration"),
+      result = duration[operation](invalid);
+
+    expect(result.isValid).toBe(false);
+    expect(result.invalidReason).toBe(invalid.invalidReason);
+    expect(result.invalidExplanation).toBe(invalid.invalidExplanation);
+  }
+);
+
 test("Duration#plus results in the superset of units", () => {
   let dur = Duration.fromObject({ hours: 1, minutes: 0 }).plus({ seconds: 3, milliseconds: 0 });
   expect(dur.toObject()).toEqual({ hours: 1, minutes: 0, seconds: 3, milliseconds: 0 });
