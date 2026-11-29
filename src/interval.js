@@ -217,11 +217,15 @@ export default class Interval {
   }
 
   /**
-   * Returns the last DateTime included in the interval (since end is not part of the interval)
+   * Returns the last DateTime included in the interval (since end is not part of the interval).
+   * Returns null for empty intervals, which include no DateTime.
    * @type {DateTime}
    */
   get lastDateTime() {
-    return this.isValid ? (this.e ? this.e.minus(1) : null) : null;
+    // NB: isEmpty() throws on invalid intervals (s/e are undefined there),
+    // so only call it once validity and e are established.
+    if (!this.isValid || !this.e || this.isEmpty()) return null;
+    return this.e.minus(1);
   }
 
   /**
