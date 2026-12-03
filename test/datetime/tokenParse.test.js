@@ -569,6 +569,13 @@ test("DateTime.fromFormat() with setZone parses IANA zones and sets it", () => {
   expect(d.minute).toBe(10);
 });
 
+test("DateTime.fromFormat() parses IANA zones with digits such as Etc/GMT+5", () => {
+  const d = DateTime.fromFormat("2026-01-15 Etc/GMT+5", "yyyy-MM-dd z", { setZone: true });
+  expect(d.isValid).toBe(true);
+  expect(d.zoneName).toBe("Etc/GMT+5");
+  expect(d.offset).toBe(-5 * 60);
+});
+
 test("DateTime.fromFormat() parses fixed offsets", () => {
   const formats = [
     ["Z", "-4"],
