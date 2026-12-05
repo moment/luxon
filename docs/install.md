@@ -23,14 +23,20 @@ var DateTime = luxon.DateTime;
 
 ## Node.js
 
-Supports Node.js 6+. Install via NPM:
+Luxon requires Node.js 12 or later; install it with npm:
 
 ```
-npm install --save luxon
+npm install luxon
 ```
 
 ```js
 const { DateTime } = require("luxon");
+```
+
+On Node.js 14 or later, the example can go in a `.mjs` file.
+
+```js
+import { DateTime } from "luxon";
 ```
 
 If you want to work with locales, you need ICU support:
@@ -69,14 +75,18 @@ requirejs(["luxon"], function(luxon) {
 - [Download full](https://moment.github.io/luxon/es6/luxon.mjs)
 - [Download minified](https://moment.github.io/luxon/es6/luxon.min.mjs)
 
+Download luxon.mjs, then import it with a relative path like ./luxon.mjs.
+
 ```js
-import { DateTime } from "luxon";
+import { DateTime } from "./luxon.mjs";
 ```
 
 ## Webpack
 
+Webpack resolves the npm package, so install Luxon and import it normally.
+
 ```
-npm install --save luxon
+npm install luxon
 ```
 
 ```js
