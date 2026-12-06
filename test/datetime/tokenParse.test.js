@@ -576,6 +576,18 @@ test("DateTime.fromFormat() parses IANA zones with digits such as Etc/GMT+5", ()
   expect(d.offset).toBe(-5 * 60);
 });
 
+test("DateTime.fromFormat() parses two-digit IANA offsets and converts across dates", () => {
+  const input = "2026-01-15 00:30 Etc/GMT-14";
+  const format = "yyyy-MM-dd HH:mm z";
+
+  const zoned = DateTime.fromFormat(input, format, { setZone: true });
+  expect(zoned.zoneName).toBe("Etc/GMT-14");
+  expect(zoned.offset).toBe(14 * 60);
+
+  const utc = DateTime.fromFormat(input, format, { zone: "utc" });
+  expect(utc.toISO()).toBe("2026-01-14T10:30:00.000Z");
+});
+
 test("DateTime.fromFormat() parses fixed offsets", () => {
   const formats = [
     ["Z", "-4"],
