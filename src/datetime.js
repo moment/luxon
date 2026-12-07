@@ -123,7 +123,18 @@ function fixOffset(localTS, o, tz) {
     return [utcGuess, o2, false];
   }
 
-  // If it's different, we're in a hole time. The offset has changed, but the we don't adjust the time
+  // If the initial guess came from a different offset era, o3 can differ from both o and o2.
+  // Try adjusting once more using the o3 offset before concluding this is a hole.
+  if (o3 !== o) {
+    utcGuess -= (o3 - o2) * 60 * 1000;
+    const o4 = tz.offset(utcGuess);
+    if (o3 === o4) {
+      return [utcGuess, o3, false];
+    }
+    return [localTS - Math.min(o3, o4) * 60 * 1000, Math.max(o3, o4), true];
+  }
+
+  // If it's different, we're in a hole time. The offset has changed, but we don't adjust the time
   return [localTS - Math.min(o2, o3) * 60 * 1000, Math.max(o2, o3), true];
 }
 

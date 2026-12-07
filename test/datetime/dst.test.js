@@ -247,3 +247,48 @@ describe("DateTime maintains the wasHole setting properly", () => {
     ).toBe(false);
   });
 });
+
+describe("DateTime.fromObject resolves transitions accurately regardless of Settings.now", () => {
+  test("resolves unambiguous wall times next to historical transitions", () => {
+    const oldSettings = Settings.now;
+    try {
+      Settings.now = () => Date.UTC(2026, 11, 7);
+
+      const scoresbysund = DateTime.fromObject(
+        { year: 2022, month: 10, day: 29, hour: 23, minute: 59, second: 59 },
+        { zone: "America/Scoresbysund" }
+      );
+      expect(scoresbysund.toSeconds()).toBe(1667087999);
+      expect(scoresbysund.offset).toBe(0);
+      expect(scoresbysund.wasHole).toBe(false);
+
+      const addis = DateTime.fromObject(
+        { year: 1937, month: 1, day: 1, hour: 0, minute: 15 },
+        { zone: "Africa/Addis_Ababa" }
+      );
+      expect(addis.toSeconds()).toBe(-1041388200);
+      expect(addis.offset).toBe(165);
+      expect(addis.wasHole).toBe(false);
+    } finally {
+      Settings.now = oldSettings;
+    }
+  });
+
+  test("bumps true historical gap times forward when Settings.now uses a third offset", () => {
+    const oldSettings = Settings.now;
+    try {
+      Settings.now = () => Date.UTC(2026, 11, 7);
+
+      const hole = DateTime.fromObject(
+        { year: 1937, month: 1, day: 1, hour: 0, minute: 5 },
+        { zone: "Africa/Addis_Ababa" }
+      );
+      expect(hole.hour).toBe(0);
+      expect(hole.minute).toBe(20);
+      expect(hole.offset).toBe(165);
+      expect(hole.wasHole).toBe(true);
+    } finally {
+      Settings.now = oldSettings;
+    }
+  });
+});
