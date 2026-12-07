@@ -1,6 +1,6 @@
 /* global test expect */
 
-import { DateTime, Settings, IANAZone } from "../../src/luxon";
+import { DateTime, Settings, IANAZone, Info, InvalidZone } from "../../src/luxon";
 
 var Helpers = require("../helpers");
 
@@ -135,8 +135,10 @@ test('DateTime#setZone accepts "utc-3:30"', () => {
 test("DateTime#setZone does not accept dumb things", () => {
   Helpers.withDefaultZone("system", () => {
     const zoned = DateTime.local().setZone("utc-yo");
-    // this is questionable; should this be invalid instead?
-    expect(zoned.zone.type).toBe("system");
+    expect(zoned.isValid).toBe(false);
+    expect(zoned.invalidReason).toBe("unsupported zone");
+    expect(zoned.zone.isValid).toBe(false);
+    expect(zoned.zone.name).toBe("utc-yo");
   });
 });
 
@@ -337,6 +339,58 @@ test("Setting the default zone to 'system' gives you back the system zone", () =
 
 test("invalid DateTimes have no zone", () => {
   expect(DateTime.invalid("because").zoneName).toBe(null);
+});
+
+test("DateTime factories keep an invalid zone", () => {
+  const factories = {
+    local: (zone) => DateTime.local(2024, 1, 1, { zone }),
+    fromObject: (zone) => DateTime.fromObject({ year: 2024 }, { zone }),
+    fromJSDate: (zone) => DateTime.fromJSDate(new Date(0), { zone }),
+    setZone: (zone) => DateTime.now().setZone(zone),
+    fromISO: (zone) => DateTime.fromISO("2024-01-01T00:00", { zone }),
+    fromRFC2822: (zone) => DateTime.fromRFC2822("Mon, 01 Jan 2024 00:00:00 +0000", { zone }),
+    fromHTTP: (zone) => DateTime.fromHTTP("Mon, 01 Jan 2024 00:00:00 GMT", { zone }),
+    fromSQL: (zone) => DateTime.fromSQL("2024-01-01 00:00:00", { zone }),
+    fromFormat: (zone) => DateTime.fromFormat("2024-01-01", "yyyy-MM-dd", { zone }),
+    fromMillis: (zone) => DateTime.fromMillis(0, { zone }),
+    fromSeconds: (zone) => DateTime.fromSeconds(0, { zone }),
+  };
+
+  const zones = [
+    "Invalid/Zone",
+    new InvalidZone("x"),
+    IANAZone.create("Invalid/Zone"),
+    Info.normalizeZone({}),
+    "",
+    false,
+    NaN,
+    [],
+  ];
+
+  for (const factory of Object.values(factories)) {
+    for (const zone of zones) {
+      const dt = factory(zone);
+      expect(dt.isValid).toBe(false);
+      expect(dt.invalidReason).toBe("unsupported zone");
+      expect(dt.zone.isValid).toBe(false);
+    }
+  }
+
+  const invalidZone = new InvalidZone("x");
+  expect(DateTime.fromObject({ year: 2024 }, { zone: invalidZone }).zone).toBe(invalidZone);
+  expect(DateTime.fromObject({ year: 2024 }, { zone: "Invalid/Zone" }).zone).toBe(
+    IANAZone.create("Invalid/Zone")
+  );
+});
+
+test("DateTime factories still throw for an invalid zone when throwOnInvalid is set", () => {
+  const withThrowOnInvalid = Helpers.setUnset("throwOnInvalid");
+  withThrowOnInvalid(true, () => {
+    expect(() => DateTime.local(2024, 1, 1, { zone: "Invalid/Zone" })).toThrow();
+    expect(() => DateTime.fromObject({ year: 2024 }, { zone: "Invalid/Zone" })).toThrow();
+    expect(() => DateTime.fromJSDate(new Date(0), { zone: "Invalid/Zone" })).toThrow();
+    expect(() => DateTime.now().setZone("Invalid/Zone")).toThrow();
+  });
 });
 
 test("can parse zones with special JS keywords as invalid", () => {

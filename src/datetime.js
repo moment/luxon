@@ -440,7 +440,7 @@ function guessOffsetForZone(zone) {
 function quickDT(obj, opts) {
   const zone = normalizeZone(opts.zone, Settings.defaultZone);
   if (!zone.isValid) {
-    return DateTime.invalid(unsupportedZone(zone));
+    return DateTime.invalid(unsupportedZone(zone), null, zone);
   }
 
   const loc = Locale.fromObject(opts);
@@ -707,7 +707,7 @@ export default class DateTime {
 
     const zoneToUse = normalizeZone(options.zone, Settings.defaultZone);
     if (!zoneToUse.isValid) {
-      return DateTime.invalid(unsupportedZone(zoneToUse));
+      return DateTime.invalid(unsupportedZone(zoneToUse), null, zoneToUse);
     }
 
     return new DateTime({
@@ -805,7 +805,7 @@ export default class DateTime {
     obj = obj || {};
     const zoneToUse = normalizeZone(opts.zone, Settings.defaultZone);
     if (!zoneToUse.isValid) {
-      return DateTime.invalid(unsupportedZone(zoneToUse));
+      return DateTime.invalid(unsupportedZone(zoneToUse), null, zoneToUse);
     }
 
     const loc = Locale.fromObject(opts);
@@ -1046,9 +1046,10 @@ export default class DateTime {
    * Create an invalid DateTime.
    * @param {string} reason - simple string of why this DateTime is invalid. Should not contain parameters or anything else data-dependent.
    * @param {string} [explanation=null] - longer explanation, may include parameters and other useful debugging information
+   * @param {Zone} [zone=null] - the zone to keep on the invalid DateTime, if any
    * @return {DateTime}
    */
-  static invalid(reason, explanation = null) {
+  static invalid(reason, explanation = null, zone = null) {
     if (!reason) {
       throw new InvalidArgumentError("need to specify a reason the DateTime is invalid");
     }
@@ -1058,7 +1059,7 @@ export default class DateTime {
     if (Settings.throwOnInvalid) {
       throw new InvalidDateTimeError(invalid);
     } else {
-      return new DateTime({ invalid });
+      return new DateTime({ invalid, zone });
     }
   }
 
@@ -1594,7 +1595,7 @@ export default class DateTime {
     if (zone.equals(this.zone)) {
       return this;
     } else if (!zone.isValid) {
-      return DateTime.invalid(unsupportedZone(zone));
+      return DateTime.invalid(unsupportedZone(zone), null, zone);
     } else {
       let newTS = this.ts;
       let wasHole = false;
