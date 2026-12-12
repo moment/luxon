@@ -9,6 +9,10 @@ import { parseISOIntervalEnd } from "./impl/regexParser.js";
 
 const INVALID = "Invalid Interval";
 
+// An interval component can end in a zone such as [America/Indiana/Indianapolis].
+const isoIntervalComponent = /[^[/]+(?:\[[^\]]+\])?/.source;
+const isoInterval = RegExp(`^(${isoIntervalComponent})/(${isoIntervalComponent})(?:/|$)`);
+
 // checks if the start is equal to or before the end
 function validateStartEnd(start, end) {
   if (!start || !start.isValid) {
@@ -136,8 +140,9 @@ export default class Interval {
    */
   static fromISO(text, opts) {
     const { zone, setZone, ...restOpts } = opts || {};
-    const [s, e] = (text || "").split("/", 2);
-    if (s && e) {
+    const parts = (text || "").match(isoInterval);
+    if (parts) {
+      const [, s, e] = parts;
       let start, startIsValid;
       try {
         // we need to know the zone that was used in the string, so that we can

@@ -106,6 +106,24 @@ test("Interval.fromISO can parse a variety of ISO formats", () => {
   );
 });
 
+test("Interval.fromISO preserves slashes in extended zone names", () => {
+  const start = "2025-01-05T09:00:00.000+01:00[Europe/Paris]",
+    end = "2025-01-05T10:00:00.000+01:00[Europe/Paris]";
+
+  for (const text of [`${start}/${end}`, `${start}/PT1H`, `PT1H/${end}`]) {
+    const interval = Interval.fromISO(text, { setZone: true });
+    expect(interval.toISO({ extendedZone: true })).toBe(`${start}/${end}`);
+  }
+});
+
+test("Interval.fromISO preserves different zones on the two endpoints", () => {
+  const text =
+    "2025-01-05T09:00:00.000+01:00[Europe/Paris]/2025-01-05T04:00:00.000-05:00[America/Indiana/Indianapolis]";
+  const interval = Interval.fromISO(text, { setZone: true });
+  expect(interval.toISO({ extendedZone: true })).toBe(text);
+  expect(interval.length("hours")).toBe(1);
+});
+
 test("Interval.fromISO accepts a zone argument", () => {
   const dateDate = Interval.fromISO("2016-01-01/2016-12-31", { zone: "Europe/Paris" });
   expect(dateDate.isValid).toBe(true);
@@ -136,6 +154,7 @@ const badInputs = [
   "",
   "hello",
   "foo/bar",
+  "2025-01-05T09:00[Europe/Paris/2025-01-05T10:00",
   "R5/2008-03-01T13:00:00Z/P1Y2M10DT2H30M", // valid ISO 8601 interval with a repeat, but not supported here
 ];
 
