@@ -44,6 +44,17 @@ test("Interval#count('days') returns 2 if the interval crosses midnight", () => 
   expect(i.count("days")).toBe(2);
 });
 
+test.each([
+  ["2024-01-02T00:05Z", "2024-01-01T19:10-05:00", 1],
+  ["2024-01-01T23:55Z", "2024-01-01T19:00-05:00", 1],
+  ["2024-01-01T23:55Z", "2024-01-01T19:05-05:00", 2],
+])("Interval#count('days') from %s to %s uses the start zone", (start, end, expected) => {
+  const interval = DateTime.fromISO(start, { setZone: true }).until(
+    DateTime.fromISO(end, { setZone: true })
+  );
+  expect(interval.count("days")).toBe(expected);
+});
+
 test("Interval#count('years') returns 1 inside a year", () => {
   const i = DateTime.fromISO("2016-05-25").until(DateTime.fromISO("2016-05-26"));
   expect(i.count("years")).toBe(1);
