@@ -387,6 +387,19 @@ test("DateTime.fromFormat() validates weekday names", () => {
   expect(d.day).toBe(25);
 });
 
+// Norwegian Nynorsk distinguishes short weekday forms and Yoruba distinguishes long ones.
+test.each([
+  ["nn", "EEE"],
+  ["nn", "ccc"],
+  ["yo", "EEEE"],
+  ["yo", "cccc"],
+])("DateTime.fromFormat() round-trips %s weekday names with %s", (locale, token) => {
+  const date = DateTime.utc(2023, 1, 2).setLocale(locale),
+    format = token + " yyyy-MM-dd",
+    text = date.toFormat(format);
+  expect(DateTime.fromFormat(text, format, { locale }).toISODate()).toBe(date.toISODate());
+});
+
 test("DateTime.fromFormat() defaults weekday to this week", () => {
   const d = DateTime.fromFormat("Monday", "EEEE"),
     now = DateTime.now();
