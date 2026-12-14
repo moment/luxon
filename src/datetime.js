@@ -1806,11 +1806,23 @@ export default class DateTime {
    * @return {DateTime}
    */
   endOf(unit, opts) {
-    return this.isValid
-      ? this.plus({ [unit]: 1 })
-          .startOf(unit, opts)
-          .minus(1)
-      : this;
+    if (!this.isValid) return this;
+
+    const end = this.plus({ [unit]: 1 })
+      .startOf(unit, opts)
+      .minus(1);
+    if (
+      Duration.normalizeUnit(unit) === "hours" &&
+      end.isValid &&
+      (end < this ||
+        end.hour !== this.hour ||
+        end.day !== this.day ||
+        end.month !== this.month ||
+        end.year !== this.year)
+    ) {
+      return this.set({ hour: this.hour + 1, minute: 0, second: 0, millisecond: 0 }).minus(1);
+    }
+    return end;
   }
 
   // OUTPUT

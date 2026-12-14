@@ -247,3 +247,25 @@ describe("DateTime maintains the wasHole setting properly", () => {
     ).toBe(false);
   });
 });
+
+test("endOf hour reaches the last millisecond of a partially repeated hour", () => {
+  const dt = DateTime.utc(2024, 4, 6, 14, 15).setZone("Australia/Lord_Howe");
+  expect(dt.endOf("hour").toISO()).toBe("2024-04-07T01:59:59.999+10:30");
+  expect(dt.hasSame(dt, "hour")).toBe(true);
+});
+
+test("endOf hour preserves the occurrence of a fully repeated hour", () => {
+  const first = DateTime.utc(2024, 11, 3, 5, 15).setZone("America/New_York");
+  const second = first.plus({ hours: 1 });
+  expect(first.endOf("hour").toISO()).toBe("2024-11-03T01:59:59.999-04:00");
+  expect(second.endOf("hour").toISO()).toBe("2024-11-03T01:59:59.999-05:00");
+});
+
+test("endOf hour stops before a partial spring-forward gap", () => {
+  const before = DateTime.utc(2024, 10, 5, 15, 15).setZone("Australia/Lord_Howe");
+  const after = before.plus({ minutes: 30 });
+  expect(before.endOf("hour").toISO()).toBe("2024-10-06T01:59:59.999+10:30");
+  expect(after.endOf("hour").toISO()).toBe("2024-10-06T02:59:59.999+11:00");
+  expect(before.hasSame(after, "hour")).toBe(false);
+  expect(after.hasSame(before, "hour")).toBe(false);
+});
