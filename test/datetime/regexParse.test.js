@@ -372,6 +372,13 @@ test("DateTime.fromISO() accepts year-month-dayThour:minute:second.millisecond",
   });
 });
 
+test("ISO and SQL parsing truncate long fractions without rounding into the next millisecond", () => {
+  const opts = { zone: "UTC" };
+  expect(DateTime.fromISO("2024-02-29T12:00:00.00199999999999999999Z").millisecond).toBe(1);
+  expect(DateTime.fromISO("2024-02-29T12:00:00,999999999999999999Z").millisecond).toBe(999);
+  expect(DateTime.fromSQL("2024-02-29 12:00:00.999999999999999999", opts).millisecond).toBe(999);
+});
+
 test("DateTime.fromISO() accepts year-week", () => {
   isSame("2016-W21", {
     year: 2016,
@@ -843,6 +850,18 @@ test("DateTime.fromRFC2822() can use the obsolete UT zone", () => {
     second: 12,
     millisecond: 0,
   });
+});
+
+test("RFC 2822 numeric offsets require minutes between 00 and 59", () => {
+  const opts = { setZone: true };
+  const prefix = "25 Nov 2016 13:23:12 ";
+  expect(DateTime.fromRFC2822(prefix + "+0059", opts).offset).toBe(59);
+  expect(DateTime.fromRFC2822(prefix + "-0059", opts).offset).toBe(-59);
+  expect(DateTime.fromRFC2822(prefix + "-0030", opts).offset).toBe(-30);
+
+  for (const offset of ["+0060", "-0060", "+1261"]) {
+    expect(DateTime.fromRFC2822(prefix + offset, opts).invalidReason).toBe("unparsable");
+  }
 });
 
 //------

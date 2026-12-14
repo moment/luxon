@@ -154,8 +154,7 @@ export function parseMillis(fraction) {
   if (isUndefined(fraction) || fraction === null || fraction === "") {
     return undefined;
   } else {
-    const f = parseFloat("0." + fraction) * 1000;
-    return Math.floor(f);
+    return parseInt("0" + String(fraction).slice(0, 3).padEnd(3, "0"), 10);
   }
 }
 
