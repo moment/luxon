@@ -372,6 +372,13 @@ test("DateTime.fromISO() accepts year-month-dayThour:minute:second.millisecond",
   });
 });
 
+test("ISO and SQL parsing truncate long fractions without rounding into the next millisecond", () => {
+  const opts = { zone: "UTC" };
+  expect(DateTime.fromISO("2024-02-29T12:00:00.00199999999999999999Z").millisecond).toBe(1);
+  expect(DateTime.fromISO("2024-02-29T12:00:00,999999999999999999Z").millisecond).toBe(999);
+  expect(DateTime.fromSQL("2024-02-29 12:00:00.999999999999999999", opts).millisecond).toBe(999);
+});
+
 test("DateTime.fromISO() accepts year-week", () => {
   isSame("2016-W21", {
     year: 2016,

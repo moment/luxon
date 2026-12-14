@@ -65,6 +65,13 @@ test("Duration.fromISO can parse fractions of seconds", () => {
   });
 });
 
+test("Duration.fromISO truncates long fractions of seconds before applying the sign", () => {
+  expect(Duration.fromISO("PT0.00199999999999999999S").milliseconds).toBe(1);
+  expect(Duration.fromISO("PT0.999999999999999999S").milliseconds).toBe(999);
+  expect(Duration.fromISO("PT-0,00199999999999999999S").milliseconds).toBe(-1);
+  expect(Duration.fromISO("-PT0.999999999999999999S").milliseconds).toBe(-999);
+});
+
 test("Duration.fromISO can parse fractions", () => {
   expect(Duration.fromISO("P1.5Y").toObject()).toEqual({
     years: 1.5,
