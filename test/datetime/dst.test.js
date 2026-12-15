@@ -152,6 +152,33 @@ for (const [name, local] of Object.entries(dateTimeConstructors)) {
   });
 }
 
+test("Start of a day with a midnight fall-back fold picks the earlier midnight", () => {
+  // America/Havana 2024-11-03 falls back 01:00 (-04:00) -> 00:00 (-05:00)
+  const afterFold = DateTime.fromISO("2024-11-03T01:00:00-05:00", { zone: "America/Havana" });
+  const beforeFold = DateTime.fromISO("2024-11-03T00:59:59.999-04:00", {
+    zone: "America/Havana",
+  });
+  expect(afterFold.startOf("day").toISO()).toBe("2024-11-03T00:00:00.000-04:00");
+  expect(beforeFold.startOf("day").toISO()).toBe("2024-11-03T00:00:00.000-04:00");
+  expect(afterFold.hasSame(beforeFold, "day")).toBe(true);
+  expect(beforeFold.hasSame(afterFold, "day")).toBe(true);
+
+  // America/St_Johns 2006-10-29 falls back 00:01 (-02:30) -> 2006-10-28 23:01 (-03:30)
+  const stJohns = DateTime.fromISO("2006-10-29T12:00:00-03:30", {
+    zone: "America/St_Johns",
+  });
+  expect(stJohns.startOf("day").toISO()).toBe("2006-10-29T00:00:00.000-02:30");
+
+  // Locale week starting on Sunday 2024-11-03 in Havana
+  const monday = DateTime.fromISO("2024-11-04T12:00:00-05:00", {
+    zone: "America/Havana",
+    locale: "en-US",
+  });
+  expect(monday.startOf("week", { useLocaleWeeks: true }).toISO()).toBe(
+    "2024-11-03T00:00:00.000-04:00"
+  );
+});
+
 describe("DateTime.local() with offset caching", () => {
   const edtTs = 1495653314000; // May 24, 2017 15:15:14 -0400
   const estTs = 1484456400000; // Jan 15, 2017 00:00 -0500
