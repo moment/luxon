@@ -1790,7 +1790,29 @@ export default class DateTime {
       o.month = (q - 1) * 3 + 1;
     }
 
-    return this.set(o);
+    const result = this.set(o);
+    if (
+      result.isValid &&
+      !result.wasHole &&
+      !this.zone.isUniversal &&
+      (normalizedUnit === "years" ||
+        normalizedUnit === "quarters" ||
+        normalizedUnit === "months" ||
+        normalizedUnit === "weeks" ||
+        normalizedUnit === "days")
+    ) {
+      // If local midnight occurs twice due to a fall-back transition (e.g.
+      // America/Havana 2024-11-03 00:00 at -04:00 and -05:00), pick the
+      // earlier occurrence so startOf() returns the true start of the unit.
+      const prevDayOffset = this.zone.offset(result.ts - 86400000);
+      if (prevDayOffset > result.o) {
+        const earlierTs = result.ts - Math.round((prevDayOffset - result.o) * 60000);
+        if (this.zone.offset(earlierTs) === prevDayOffset) {
+          return clone(result, { ts: earlierTs, o: prevDayOffset, wasHole: false });
+        }
+      }
+    }
+    return result;
   }
 
   /**
