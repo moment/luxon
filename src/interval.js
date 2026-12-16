@@ -342,8 +342,8 @@ export default class Interval {
   }
 
   /**
-   * Split this Interval at each of the specified DateTimes
-   * @param {...DateTime} dateTimes - the unit of time to count.
+   * Split this Interval at each distinct DateTime strictly between its start and end
+   * @param {...DateTime} dateTimes - the instants at which to split the interval.
    * @return {Array}
    */
   splitAt(...dateTimes) {
@@ -359,8 +359,10 @@ export default class Interval {
     while (s < this.e) {
       const added = sorted[i] || this.e,
         next = +added > +this.e ? this.e : added;
-      results.push(Interval.fromDateTimes(s, next));
-      s = next;
+      if (next > s) {
+        results.push(Interval.fromDateTimes(s, next));
+        s = next;
+      }
       i += 1;
     }
 
