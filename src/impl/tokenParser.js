@@ -38,7 +38,12 @@ function oneOf(strings, startIndex) {
 }
 
 function offset(regex, groups) {
-  return { regex, deser: ([, h, m]) => signedOffset(h, m), groups };
+  return {
+    regex,
+    // Keep the sign separate so that -00:30 stays negative.
+    deser: ([, h, m]) => signedOffset(h[0] + parseDigits(h.slice(1)), m && parseDigits(m)),
+    groups,
+  };
 }
 
 function simple(regex) {
