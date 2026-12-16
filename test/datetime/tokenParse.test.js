@@ -569,6 +569,13 @@ test("DateTime.fromFormat() with setZone parses IANA zones and sets it", () => {
   expect(d.minute).toBe(10);
 });
 
+test("DateTime.fromFormat() parses fixed offsets with localized digits", () => {
+  const opts = { numberingSystem: "deva", setZone: true };
+  expect(DateTime.fromFormat("+५", "Z", opts).offset).toBe(300);
+  expect(DateTime.fromFormat("+०५:३०", "ZZ", opts).offset).toBe(330);
+  expect(DateTime.fromFormat("-००३०", "ZZZ", opts).offset).toBe(-30);
+});
+
 test("DateTime.fromFormat() parses fixed offsets", () => {
   const formats = [
     ["Z", "-4"],
