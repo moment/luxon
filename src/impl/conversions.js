@@ -22,11 +22,9 @@ function unitOutOfRange(unit, value) {
 }
 
 export function dayOfWeek(year, month, day) {
-  const d = new Date(Date.UTC(year, month - 1, day));
-
-  if (year < 100 && year >= 0) {
-    d.setUTCFullYear(d.getUTCFullYear() - 1900);
-  }
+  // Set the year and date together so February 29 isn't normalized in 1900.
+  const d = new Date(0);
+  d.setUTCFullYear(year, month - 1, day);
 
   const js = d.getUTCDay();
 

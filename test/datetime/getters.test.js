@@ -78,6 +78,12 @@ test("DateTime#weekday returns the weekday for older dates", () => {
   expect(dt.weekday).toBe(6);
 });
 
+test("DateTime#weekday distinguishes leap day in year zero from March 1", () => {
+  expect(DateTime.utc(0, 2, 28).weekday).toBe(1);
+  expect(DateTime.utc(0, 2, 29).weekday).toBe(2);
+  expect(DateTime.utc(0, 3, 1).weekday).toBe(3);
+});
+
 //------
 // weekdayShort/weekdayLong
 //------
