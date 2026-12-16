@@ -988,3 +988,12 @@ test("DateTime.local works even after time zone change", () => {
     });
   });
 });
+
+test("DateTime.fromObject rolls 24:00 into the next day for years 0 through 99", () => {
+  const atMidnight = (year, month, day) =>
+    DateTime.fromObject({ year, month, day, hour: 24 }, { zone: "utc" }).toISODate();
+
+  expect(atMidnight(0, 2, 28)).toBe("0000-02-29");
+  expect(atMidnight(43, 4, 4)).toBe("0043-04-05");
+  expect(atMidnight(99, 12, 31)).toBe("0100-01-01");
+});
