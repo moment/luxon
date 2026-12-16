@@ -276,6 +276,19 @@ test("Interval#splitAt breaks up the interval", () => {
   expect(split[2].equals(todayFrom(11, 13))).toBeTruthy();
 });
 
+test("Interval#splitAt ignores a split at the interval start", () => {
+  const interval = todayFrom(8, 13);
+  expect(interval.splitAt(interval.start.toUTC(), interval.end)).toEqual([interval]);
+});
+
+test("Interval#splitAt ignores repeated instants without changing boundary zones", () => {
+  const interval = todayFrom(8, 13);
+  const splitPoint = Helpers.atHour(11);
+  const pieces = interval.splitAt(splitPoint, Helpers.atHour(9), splitPoint.toUTC());
+
+  expect(pieces).toEqual([todayFrom(8, 9), todayFrom(9, 11), todayFrom(11, 13)]);
+});
+
 test("Interval#splitAt returns [] for invalid intervals", () => {
   const split = Interval.invalid("because").splitAt(Helpers.atHour(9), Helpers.atHour(11));
   expect(split).toEqual([]);
