@@ -207,7 +207,15 @@ export function daysInMonth(year, month) {
 
 // convert a calendar object to a local timestamp (epoch, but with the offset baked in)
 export function objToLocalTS(obj) {
-  let d = Date.UTC(
+  // Date.UTC maps years 0–99 to 1900–1999. Set the date first so 24:00
+  // rolls into the next day in the requested year.
+  if (obj.year >= 0 && obj.year < 100) {
+    const d = new Date(0);
+    d.setUTCFullYear(obj.year, obj.month - 1, obj.day);
+    return d.setUTCHours(obj.hour, obj.minute, obj.second, obj.millisecond);
+  }
+
+  return Date.UTC(
     obj.year,
     obj.month - 1,
     obj.day,
@@ -216,16 +224,6 @@ export function objToLocalTS(obj) {
     obj.second,
     obj.millisecond
   );
-
-  // for legacy reasons, years between 0 and 99 are interpreted as 19XX; revert that
-  if (obj.year < 100 && obj.year >= 0) {
-    d = new Date(d);
-    // set the month and day again, this is necessary because year 2000 is a leap year, but year 100 is not
-    // so if obj.year is in 99, but obj.day makes it roll over into year 100,
-    // the calculations done by Date.UTC are using year 2000 - which is incorrect
-    d.setUTCFullYear(obj.year, obj.month - 1, obj.day);
-  }
-  return +d;
 }
 
 // adapted from moment.js: https://github.com/moment/moment/blob/000ac1800e620f770f4eb31b5ae908f6167b0ab2/src/lib/units/week-calendar-utils.js
