@@ -48,6 +48,16 @@ DateTime.fromISO("2017-05-15")          //=> May 15, 2017 at midnight
 DateTime.fromISO("2017-05-15T08:30:00") //=> May 15, 2017 at 8:30
 ```
 
+By default, an impossible date gives you an invalid DateTime. Check `isValid` before using the result:
+
+```js
+const date = DateTime.fromISO("2017-02-30");
+date.isValid       //=> false
+date.invalidReason //=> "unit out of range"
+```
+
+See [Validity](validity.md) for details, including how to make Luxon throw on invalid dates.
+
 You can parse a bunch of other formats, including [your own custom ones](parsing.md).
 
 ## Getting to know your DateTime instance

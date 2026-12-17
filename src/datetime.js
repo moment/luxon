@@ -914,7 +914,9 @@ export default class DateTime {
   }
 
   /**
-   * Create a DateTime from an ISO 8601 string
+   * Create a DateTime from an ISO 8601 string.
+   * By default, an unparseable string or an impossible date returns an invalid DateTime.
+   * Check the result's isValid property before using it.
    * @param {string} text - the ISO string
    * @param {Object} opts - options to affect the creation
    * @param {string|Zone} [opts.zone='local'] - use this zone if no offset is specified in the input string itself. Will also convert the time to this zone
@@ -928,6 +930,7 @@ export default class DateTime {
    * @example DateTime.fromISO('2016-05-25T09:08:34.123+06:00', {setZone: true})
    * @example DateTime.fromISO('2016-05-25T09:08:34.123', {zone: 'utc'})
    * @example DateTime.fromISO('2016-W05-4')
+   * @example DateTime.fromISO('2017-02-30').isValid //=> false
    * @return {DateTime}
    */
   static fromISO(text, opts = {}) {
