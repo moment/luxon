@@ -31,13 +31,15 @@ function combineExtractors(...extractors) {
   return (m) =>
     extractors
       .reduce(
-        ([mergedVals, mergedZone, cursor], ex) => {
+        ([mergedVals, mergedZone, specificOffset, cursor], ex) => {
           const [val, zone, next] = ex(m, cursor);
-          return [{ ...mergedVals, ...val }, zone || mergedZone, next];
+          // A bracketed IANA zone can follow a fixed offset. Keep both for repeated times.
+          if (zone && mergedZone) specificOffset = mergedZone.offset();
+          return [{ ...mergedVals, ...val }, zone || mergedZone, specificOffset, next];
         },
-        [{}, null, 1]
+        [{}, null, undefined, 1]
       )
-      .slice(0, 2);
+      .slice(0, 3);
 }
 
 function parse(s, ...patterns) {

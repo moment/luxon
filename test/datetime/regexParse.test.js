@@ -633,6 +633,55 @@ test("DateTime.fromISO() accepts extended zones and offsets", () => {
   });
 });
 
+for (const [zone, first, second] of [
+  ["America/New_York", "2024-11-03T01:30-04:00", "2024-11-03T01:30-05:00"],
+  ["Europe/London", "2024-10-27T01:30+01:00", "2024-10-27T01:30+00:00"],
+  ["Australia/Lord_Howe", "2024-04-07T01:45+11:00", "2024-04-07T01:45+10:30"],
+]) {
+  withNow(
+    `DateTime.fromISO() preserves both occurrences of a repeated time in ${zone}`,
+    Date.parse(first),
+    () => {
+      for (const value of [first, second]) {
+        const ts = Date.parse(value);
+        const text = DateTime.fromMillis(ts, { zone }).toISO({ extendedZone: true });
+        const parsed = DateTime.fromISO(text, { setZone: true });
+        expect(parsed.zoneName).toBe(zone);
+        expect(parsed.toMillis()).toBe(ts);
+
+        const utc = DateTime.fromISO(text, { zone: "UTC" });
+        expect(utc.zoneName).toBe("UTC");
+        expect(utc.toMillis()).toBe(ts);
+      }
+    }
+  );
+}
+
+withNow(
+  "DateTime.fromISO() ignores an inconsistent offset in a repeated hour",
+  Date.UTC(2024, 6, 15),
+  () => {
+    const dt = DateTime.fromISO("2024-11-03T01:30-06:00[America/New_York]", { setZone: true });
+    const local = DateTime.fromISO("2024-11-03T01:30[America/New_York]", { setZone: true });
+    expect(dt.toMillis()).toBe(local.toMillis());
+  }
+);
+
+test("DateTime.fromISO() still detects a skipped time with an explicit offset", () => {
+  const dt = DateTime.fromISO("2024-03-10T02:30-05:00[America/New_York]", { setZone: true });
+  expect(dt.wasHole).toBe(true);
+  expect(dt.toMillis()).toBe(Date.UTC(2024, 2, 10, 7, 30));
+});
+
+withNow(
+  "DateTime.fromISO() uses the zone's date for a bare time with an offset",
+  Date.UTC(2024, 10, 3, 4, 30),
+  () => {
+    const dt = DateTime.fromISO("01:30-05:00[America/New_York]", { setZone: true });
+    expect(dt.toISODate()).toBe("2024-11-03");
+  }
+);
+
 test("DateTime.fromISO() accepts extended zones on bare times", () => {
   const { year, month, day } = DateTime.now().setZone("Europe/Paris");
   let dt = DateTime.fromISO("10:23:54[Europe/Paris]", {
