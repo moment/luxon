@@ -914,7 +914,9 @@ export default class DateTime {
   }
 
   /**
-   * Create a DateTime from an ISO 8601 string
+   * Create a DateTime from an ISO 8601 string.
+   * When a date includes both an offset and a named zone, a matching offset
+   * selects the corresponding occurrence of a repeated local time.
    * @param {string} text - the ISO string
    * @param {Object} opts - options to affect the creation
    * @param {string|Zone} [opts.zone='local'] - use this zone if no offset is specified in the input string itself. Will also convert the time to this zone
@@ -931,7 +933,15 @@ export default class DateTime {
    * @return {DateTime}
    */
   static fromISO(text, opts = {}) {
-    const [vals, parsedZone] = parseISODate(text);
+    const [vals, parsedZone, specificOffset] = parseISODate(text);
+    // Only use an offset that agrees with the named zone at this local time.
+    // Bare times must still get today's date from that zone.
+    if (!isUndefined(specificOffset) && (!isUndefined(vals.year) || !isUndefined(vals.weekYear))) {
+      const instant = DateTime.fromObject(vals, { ...opts, zone: parsedZone, specificOffset });
+      if (!instant.wasHole && instant.offset === specificOffset) {
+        return opts.setZone ? instant : instant.setZone(opts.zone);
+      }
+    }
     return parseDataToDateTime(vals, parsedZone, opts, "ISO 8601", text);
   }
 
