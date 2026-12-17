@@ -37,8 +37,27 @@ function oneOf(strings, startIndex) {
   }
 }
 
+function parseOffset(offHourStr, offMinuteStr) {
+  if (isUndefined(offHourStr)) {
+    return 0;
+  }
+  const normalizedHour = offHourStr.replace("\u2212", "-");
+  const isNeg = normalizedHour[0] === "-";
+  const hourDigits = parseDigits(normalizedHour.slice(1));
+  const minDigits = isUndefined(offMinuteStr) ? 0 : parseDigits(offMinuteStr);
+  if (hourDigits > 23 || minDigits > 59) {
+    return NaN;
+  }
+  const total = signedOffset(isNeg ? `-${hourDigits}` : `${hourDigits}`, `${minDigits}`);
+  return total === 0 ? 0 : total;
+}
+
 function offset(regex, groups) {
-  return { regex, deser: ([, h, m]) => signedOffset(h, m), groups };
+  return {
+    regex,
+    deser: ([, h1, m1, h2, m2]) => parseOffset(h1 || h2, m1 || m2),
+    groups,
+  };
 }
 
 function simple(regex) {
@@ -174,11 +193,22 @@ function unitForToken(token, loc) {
         // offset/zone
         case "Z":
         case "ZZ":
-          return offset(new RegExp(`([+-]${oneOrTwo.source})(?::(${two.source}))?`), 2);
+          return offset(new RegExp(`([+\\-\u2212]${oneOrTwo.source})(?::(${two.source}))?`), 2);
         case "ZZZ":
-          return offset(new RegExp(`([+-]${oneOrTwo.source})(${two.source})?`), 2);
-        // we don't support ZZZZ (PST) or ZZZZZ (Pacific Standard Time) in parsing
-        // because we don't have any way to figure out what they are
+          return offset(
+            new RegExp(
+              `(?:GMT|UTC)(?:([+\\-\u2212]${oneOrTwo.source})(?::(${two.source}))?)?|([+\\-\u2212]${oneOrTwo.source})(${two.source})?`
+            ),
+            4
+          );
+        // ZZZZ supports numeric GMT/UTC offset specifiers (e.g. GMT+8, UTC-4:00, GMT, UTC),
+        // while named abbreviations like PST/EDT and ZZZZZ (Pacific Standard Time) are not
+        // supported because they are ambiguous and cannot be resolved natively.
+        case "ZZZZ":
+          return offset(
+            new RegExp(`(?:GMT|UTC)(?:([+\\-\u2212]${oneOrTwo.source})(?::(${two.source}))?)?`),
+            2
+          );
         case "z":
           return simple(/[a-z_+-/]{1,256}?/i);
         // this special-case "token" represents a place where a macro-token expanded into a white-space literal
@@ -353,29 +383,34 @@ function dateTimeFromMatches(matches) {
 
   let zone = null;
   let specificOffset;
+  let invalidReason;
+
   if (!isUndefined(matches.z)) {
     zone = IANAZone.create(matches.z);
   }
 
   if (!isUndefined(matches.Z)) {
-    if (!zone) {
-      zone = new FixedOffsetZone(matches.Z);
+    if (Number.isNaN(matches.Z)) {
+      invalidReason = "offset out of range";
+    } else {
+      if (!zone) {
+        zone = new FixedOffsetZone(matches.Z);
+      }
+      specificOffset = matches.Z;
     }
-    specificOffset = matches.Z;
   }
 
   if (!isUndefined(matches.q)) {
     matches.M = (matches.q - 1) * 3 + 1;
   }
 
-  let hourInvalidReason;
-
   if (!isUndefined(matches.h)) {
     if (!isUndefined(matches.a) && (matches.h < 1 || matches.h > 12)) {
       // "h" is the 12-hour token, so when a meridiem ("a") is also present the
       // hour must be within [1, 12]. Anything else (e.g. "18:30 AM") is not a
       // valid 12-hour time, so the result is invalid.
-      hourInvalidReason = `the 12-hour value "${matches.h}" is not in the [1, 12] range`;
+      invalidReason =
+        invalidReason || `the 12-hour value "${matches.h}" is not in the [1, 12] range`;
     } else if (matches.h < 12 && matches.a === 1) {
       matches.h += 12;
     } else if (matches.h === 12 && matches.a === 0) {
@@ -400,7 +435,7 @@ function dateTimeFromMatches(matches) {
     return r;
   }, {});
 
-  return [vals, zone, specificOffset, hourInvalidReason];
+  return [vals, zone, specificOffset, invalidReason];
 }
 
 let dummyDateTimeCache = null;
