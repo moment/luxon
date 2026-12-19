@@ -65,6 +65,7 @@ test("Interval#union spans adjacent intervals", () => {
 
 test("Interval#union returns invalid for invalid intervals", () => {
   expect(Interval.invalid("any reason").union(todayFrom(8, 10)).isValid).toBeFalsy();
+  expect(todayFrom(8, 10).union(Interval.invalid("any reason")).isValid).toBeFalsy();
 });
 
 //-------
@@ -85,6 +86,7 @@ test("Interval#intersection returns null for adjacent intervals", () => {
 
 test("Interval#intersection returns invalid for invalid intervals", () => {
   expect(Interval.invalid("any reason").intersection(todayFrom(8, 10)).isValid).toBeFalsy();
+  expect(todayFrom(8, 10).intersection(Interval.invalid("any reason")).isValid).toBeFalsy();
 });
 
 //-------

@@ -467,6 +467,7 @@ export default class Interval {
    */
   intersection(other) {
     if (!this.isValid) return this;
+    if (!other.isValid) return other;
     const s = this.s > other.s ? this.s : other.s,
       e = this.e < other.e ? this.e : other.e;
 
@@ -485,6 +486,7 @@ export default class Interval {
    */
   union(other) {
     if (!this.isValid) return this;
+    if (!other.isValid) return other;
     const s = this.s < other.s ? this.s : other.s,
       e = this.e > other.e ? this.e : other.e;
     return Interval.fromDateTimes(s, e);
