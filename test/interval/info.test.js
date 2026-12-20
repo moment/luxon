@@ -59,6 +59,16 @@ test("Interval#count() does not count the endpoint of the interval", () => {
   expect(i.count("days")).toBe(2);
 });
 
+test("Interval#count() counts no units for an empty interval inside a calendar unit", () => {
+  const dt = DateTime.utc(2024, 5, 15, 12, 30);
+  const empty = dt.until(dt);
+  expect(empty.count("hours")).toBe(0);
+  expect(empty.count("days")).toBe(0);
+  expect(empty.count("months")).toBe(0);
+  expect(empty.count("weeks", { useLocaleWeeks: true })).toBe(0);
+  expect(dt.until(dt.plus(1)).count("days")).toBe(1);
+});
+
 test("Interval#count() uses milliseconds by default", () => {
   const i = DateTime.fromISO("2016-05-25T03:00").until(DateTime.fromISO("2016-05-25T14:00"));
   expect(i.count()).toBe(39600000);

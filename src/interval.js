@@ -269,6 +269,7 @@ export default class Interval {
   count(unit = "milliseconds", opts) {
     if (!this.isValid) return NaN;
     const start = this.start.startOf(unit, opts);
+    if (this.isEmpty()) return 0;
     let end;
     if (opts?.useLocaleWeeks) {
       end = this.end.reconfigure({ locale: start.locale });
