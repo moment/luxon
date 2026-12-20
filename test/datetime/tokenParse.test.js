@@ -804,6 +804,21 @@ test("DateTime.fromFormat() parses localized macro tokens", () => {
   }
 });
 
+test("DateTime.fromFormat() round-trips DDD and DDDD in locales whose long month resolves to numeric", () => {
+  for (const locale of ["ja-JP", "zh-CN"]) {
+    for (let month = 1; month <= 12; month++) {
+      const dt = DateTime.fromObject({ year: 2024, month, day: 6 }, { locale, zone: "UTC" });
+      for (const format of ["D", "DD", "DDD", "DDDD"]) {
+        const formatted = dt.toFormat(format);
+        const parsed = DateTime.fromFormat(formatted, format, { locale, zone: "UTC" });
+        expect(parsed.isValid).toBe(true);
+        expect(parsed.toISODate()).toBe(dt.toISODate());
+      }
+    }
+  }
+  expect(DateTime.expandFormat("DDD", { locale: "ja-JP" })).toBe("yyyyy年M月d日");
+});
+
 test("DateTime.fromFormat() allows non-breaking white-space to be substituted inside macro-tokens", () => {
   expect(DateTime.fromFormat("5:54 PM", "t", { locale: "en-US" }).isValid).toBe(true);
   expect(DateTime.fromFormat("5:54 PM", "t", { locale: "en-US" }).isValid).toBe(true);
