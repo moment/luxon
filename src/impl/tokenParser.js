@@ -253,7 +253,14 @@ function tokenForPart(part, formatOpts, resolvedOpts) {
     };
   }
 
-  const style = formatOpts[type];
+  let style = formatOpts[type];
+  if (
+    type === "month" &&
+    (style === "long" || style === "short") &&
+    (resolvedOpts.month === "numeric" || resolvedOpts.month === "2-digit")
+  ) {
+    style = resolvedOpts.month;
+  }
 
   // The user might have explicitly specified hour12 or hourCycle
   // if so, respect their decision
