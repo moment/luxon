@@ -817,6 +817,12 @@ test("DateTime.fromFormat() round-trips DDD and DDDD in locales whose long month
     }
   }
   expect(DateTime.expandFormat("DDD", { locale: "ja-JP" })).toBe("yyyyy年M月d日");
+
+  expect(DateTime.fromFormat("2024年6月月6日", "DDD", { locale: "ja-JP" }).isValid).toBe(false);
+  const jaParser = DateTime.buildFormatParser("DDD", { locale: "ja-JP" });
+  expect(DateTime.fromFormatParser("2024年6月月6日", jaParser, { locale: "ja-JP" }).isValid).toBe(
+    false
+  );
 });
 
 test("DateTime.fromFormat() allows non-breaking white-space to be substituted inside macro-tokens", () => {
