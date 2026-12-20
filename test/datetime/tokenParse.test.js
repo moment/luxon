@@ -775,20 +775,57 @@ test("DateTime.fromFormat() parses localized macro tokens", () => {
       },
     },
 
-    // Parsing time zone names like `EDT` or `Eastern Daylight Time` is not supported
+    // Parsing time zone names like `EDT` or `Eastern Daylight Time` is not supported,
+    // while numeric GMT/UTC offsets (such as `GMT-4` in `en-gb` and `de`) are supported
     {
-      formats: ["ttt", "tttt", "TTT", "TTTT", "FFF", "FFFF"],
+      formats: ["ttt", "TTT"],
+      locales: ["en-gb", "de"],
+      setZone: true,
+      expectEqual: {
+        hour: true,
+        minute: true,
+        second: true,
+        offset: true,
+      },
+    },
+    {
+      formats: ["FFF"],
+      locales: ["en-gb", "de"],
+      setZone: true,
+      expectEqual: {
+        year: true,
+        month: true,
+        day: true,
+        hour: true,
+        minute: true,
+        second: true,
+        offset: true,
+      },
+    },
+    {
+      formats: ["ttt", "TTT", "FFF"],
+      locales: [null],
+      expectInvalid: true,
+    },
+    {
+      formats: ["tttt", "TTTT", "FFFF"],
       expectInvalid: true,
     },
   ];
 
   const sampleDateTime = DateTime.fromMillis(1555555555555);
 
-  for (const { formats, expectEqual, expectInvalid } of formatGroups) {
-    for (const locale of [null, "en-gb", "de"]) {
+  for (const {
+    formats,
+    locales = [null, "en-gb", "de"],
+    setZone = false,
+    expectEqual,
+    expectInvalid,
+  } of formatGroups) {
+    for (const locale of locales) {
       for (const format of formats) {
         const formatted = sampleDateTime.toFormat(format, { locale });
-        const parsed = DateTime.fromFormat(formatted, format, { locale });
+        const parsed = DateTime.fromFormat(formatted, format, { locale, setZone });
 
         if (expectInvalid) {
           expect(parsed.isValid).toBe(false);
@@ -862,6 +899,164 @@ test("DateTime.fromFormat only an offset", () => {
   const dt = DateTime.fromFormat("+0100", "ZZZ", { setZone: true });
   expect(dt.isValid).toBe(true);
   expect(dt.offset).toBe(60);
+});
+
+// #1443, #1444
+test("DateTime.fromFormat() parses GMT and UTC offset specifiers with FFF in zh-CN and other locales", () => {
+  const dt = DateTime.fromFormat("2014年8月6日 GMT+8 13:07:04", "FFF", {
+    locale: "zh-CN",
+    setZone: true,
+  });
+  expect(dt.isValid).toBe(true);
+  expect(dt.year).toBe(2014);
+  expect(dt.month).toBe(8);
+  expect(dt.day).toBe(6);
+  expect(dt.hour).toBe(13);
+  expect(dt.minute).toBe(7);
+  expect(dt.second).toBe(4);
+  expect(dt.offset).toBe(8 * 60);
+
+  // Without setZone, converts to local zone (America/New_York = UTC-4 in August)
+  const dtLocal = DateTime.fromFormat("2014年8月6日 GMT+8 13:07:04", "FFF", {
+    locale: "zh-CN",
+  });
+  expect(dtLocal.isValid).toBe(true);
+  expect(dtLocal.zoneName).toBe("America/New_York");
+  expect(dtLocal.toUTC().hour).toBe(5);
+  expect(dtLocal.toUTC().minute).toBe(7);
+  expect(dtLocal.toUTC().second).toBe(4);
+
+  // Round-trip toFormat('FFF') in zh-CN
+  const source = DateTime.fromISO("2014-08-06T13:07:04+08:00", { setZone: true }).setLocale(
+    "zh-CN"
+  );
+  const formatted = source.toFormat("FFF");
+  const roundTripped = DateTime.fromFormat(formatted, "FFF", {
+    locale: "zh-CN",
+    setZone: true,
+  });
+  expect(roundTripped.isValid).toBe(true);
+  expect(roundTripped.toMillis()).toBe(source.toMillis());
+  expect(roundTripped.offset).toBe(source.offset);
+
+  // #1444
+  const dtNeg = DateTime.fromFormat("2023年6月06日 GMT-4 02:58:10", "FFF", {
+    locale: "zh-CN",
+    setZone: true,
+  });
+  expect(dtNeg.isValid).toBe(true);
+  expect(dtNeg.toISO()).toBe("2023-06-06T02:58:10.000-04:00");
+
+  // Round-trip toFormat('FFF') in fr (uses UTC with Unicode minus U+2212)
+  const frSource = DateTime.fromISO("2023-06-06T02:58:10-04:00", { setZone: true }).setLocale("fr");
+  const frFormatted = frSource.toFormat("FFF");
+  const frParsed = DateTime.fromFormat(frFormatted, "FFF", {
+    locale: "fr",
+    setZone: true,
+  });
+  expect(frParsed.isValid).toBe(true);
+  expect(frParsed.toMillis()).toBe(frSource.toMillis());
+  expect(frParsed.offset).toBe(-4 * 60);
+});
+
+test("DateTime.fromFormat() parses GMT and UTC offset variants with ZZZ and ZZZZ", () => {
+  const cases = [
+    ["GMT", 0],
+    ["UTC", 0],
+    ["GMT+0", 0],
+    ["GMT-0", 0],
+    ["GMT+8", 8 * 60],
+    ["GMT+08", 8 * 60],
+    ["GMT-4", -4 * 60],
+    ["GMT-04", -4 * 60],
+    ["GMT+5:30", 5 * 60 + 30],
+    ["GMT+05:30", 5 * 60 + 30],
+    ["GMT-9:30", -(9 * 60 + 30)],
+    ["GMT-09:30", -(9 * 60 + 30)],
+    ["GMT-0:30", -30],
+    ["GMT-00:30", -30],
+    ["GMT+12:45", 12 * 60 + 45],
+    ["GMT+14", 14 * 60],
+    ["GMT+23:59", 23 * 60 + 59],
+    ["UTC+8", 8 * 60],
+    ["UTC-4", -4 * 60],
+    ["UTC+5:30", 5 * 60 + 30],
+    ["UTC-09:30", -(9 * 60 + 30)],
+    ["GMT\u22124", -4 * 60],
+    ["UTC\u22124", -4 * 60],
+    ["UTC\u22123:30", -(3 * 60 + 30)],
+    ["UTC\u22120:30", -30],
+    ["gmt+8", 8 * 60],
+    ["utc-4", -4 * 60],
+  ];
+
+  for (const token of ["ZZZ", "ZZZZ"]) {
+    for (const [spec, expectedOffset] of cases) {
+      const dtSet = DateTime.fromFormat(
+        `2023-06-06 12:00:00 ${spec}`,
+        `yyyy-MM-dd HH:mm:ss ${token}`,
+        { setZone: true }
+      );
+      expect(dtSet.isValid).toBe(true);
+      expect(dtSet.offset).toBe(expectedOffset);
+
+      const dtLocal = DateTime.fromFormat(
+        `2023-06-06 12:00:00 ${spec}`,
+        `yyyy-MM-dd HH:mm:ss ${token}`,
+        { setZone: false }
+      );
+      expect(dtLocal.isValid).toBe(true);
+      expect(dtLocal.zoneName).toBe("America/New_York");
+      expect(dtLocal.toMillis()).toBe(dtSet.toMillis());
+    }
+  }
+});
+
+test("DateTime.fromFormat() rejects invalid GMT/UTC offsets and named zone abbreviations", () => {
+  const invalidOffsetCases = [
+    ["2023-06-06 12:00:00 GMT+24", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 GMT-24", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 GMT+25", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 GMT+99", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 GMT+8:60", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 GMT+8:65", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 GMT+8:5", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 GMT+123", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 GMT+", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 UTC+25", "yyyy-MM-dd HH:mm:ss ZZZZ"],
+    ["2023-06-06 12:00:00 UTC-4:65", "yyyy-MM-dd HH:mm:ss ZZZZ"],
+    ["2023-06-06 12:00:00 +0800", "yyyy-MM-dd HH:mm:ss ZZZZ"],
+    ["2023-06-06 12:00:00 EDT", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 EDT", "yyyy-MM-dd HH:mm:ss ZZZZ"],
+    ["2023-06-06 12:00:00 PST", "yyyy-MM-dd HH:mm:ss ZZZZ"],
+    ["2023-06-06 12:00:00 +25:00", "yyyy-MM-dd HH:mm:ss ZZ"],
+    ["2023-06-06 12:00:00 +08:65", "yyyy-MM-dd HH:mm:ss ZZ"],
+    ["2023-06-06 12:00:00 +2500", "yyyy-MM-dd HH:mm:ss ZZZ"],
+    ["2023-06-06 12:00:00 +0865", "yyyy-MM-dd HH:mm:ss ZZZ"],
+  ];
+
+  for (const [input, format] of invalidOffsetCases) {
+    expect(DateTime.fromFormat(input, format).isValid).toBe(false);
+    expect(DateTime.fromFormat(input, format, { setZone: true }).isValid).toBe(false);
+  }
+});
+
+test("DateTime.fromFormat() parses localized Devanagari UTC offset with Unicode minus", () => {
+  const dt = DateTime.fromFormat("२०२४-०२-२९ ००:१५ UTC\u2212०:३०", "yyyy-MM-dd HH:mm ZZZZ", {
+    numberingSystem: "deva",
+    setZone: true,
+  });
+  expect(dt.isValid).toBe(true);
+  expect(dt.offset).toBe(-30);
+  expect(dt.toUTC().toISO()).toBe("2024-02-29T00:45:00.000Z");
+
+  const outOfRange = DateTime.fromFormat(
+    "२०२४-०२-२९ ००:१५ UTC\u2212०:६०",
+    "yyyy-MM-dd HH:mm ZZZZ",
+    { numberingSystem: "deva", setZone: true }
+  );
+  expect(outOfRange.isValid).toBe(false);
+  expect(outOfRange.invalidReason).toBe("offset out of range");
 });
 
 //------
