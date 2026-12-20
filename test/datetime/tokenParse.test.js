@@ -1041,6 +1041,24 @@ test("DateTime.fromFormat() rejects invalid GMT/UTC offsets and named zone abbre
   }
 });
 
+test("DateTime.fromFormat() parses localized Devanagari UTC offset with Unicode minus", () => {
+  const dt = DateTime.fromFormat("२०२४-०२-२९ ००:१५ UTC\u2212०:३०", "yyyy-MM-dd HH:mm ZZZZ", {
+    numberingSystem: "deva",
+    setZone: true,
+  });
+  expect(dt.isValid).toBe(true);
+  expect(dt.offset).toBe(-30);
+  expect(dt.toUTC().toISO()).toBe("2024-02-29T00:45:00.000Z");
+
+  const outOfRange = DateTime.fromFormat(
+    "२०२४-०२-२९ ००:१५ UTC\u2212०:६०",
+    "yyyy-MM-dd HH:mm ZZZZ",
+    { numberingSystem: "deva", setZone: true }
+  );
+  expect(outOfRange.isValid).toBe(false);
+  expect(outOfRange.invalidReason).toBe("offset out of range");
+});
+
 //------
 // .fromFormatExplain
 //-------
