@@ -54,6 +54,18 @@ test("Interval.fromDateTimes results in an invalid Interval if the endpoints are
   );
 });
 
+test("Interval.fromDateTimes explains which endpoint is invalid and why", () => {
+  const valid = DateTime.utc(2020, 1, 1),
+    invalid = DateTime.fromISO("invalid");
+
+  expect(Interval.fromDateTimes(valid, invalid).invalidExplanation).toBe(
+    `the end is invalid: ${invalid.invalidExplanation}`
+  );
+  expect(Interval.fromDateTimes(DateTime.invalid("bad input"), valid).invalidExplanation).toBe(
+    "the start is invalid: bad input"
+  );
+});
+
 test("Interval.fromDateTimes throws with invalid input", () => {
   expect(() => Interval.fromDateTimes(DateTime.now(), true)).toThrow();
 });
