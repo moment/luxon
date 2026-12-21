@@ -9,12 +9,19 @@ import { parseISOIntervalEnd } from "./impl/regexParser.js";
 
 const INVALID = "Invalid Interval";
 
+function invalidEndpoint(name, dt) {
+  const explanation = dt
+    ? `the ${name} is invalid: ${dt.invalidExplanation || dt.invalidReason}`
+    : `the ${name} is missing`;
+  return Interval.invalid(`missing or invalid ${name}`, explanation);
+}
+
 // checks if the start is equal to or before the end
 function validateStartEnd(start, end) {
   if (!start || !start.isValid) {
-    return Interval.invalid("missing or invalid start");
+    return invalidEndpoint("start", start);
   } else if (!end || !end.isValid) {
-    return Interval.invalid("missing or invalid end");
+    return invalidEndpoint("end", end);
   } else if (end < start) {
     return Interval.invalid(
       "end before start",
