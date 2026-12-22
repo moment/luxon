@@ -224,6 +224,7 @@ class PolyDateFormatter {
   constructor(dt, intl, opts) {
     this.opts = opts;
     this.originalZone = undefined;
+    this.originalTs = dt.ts;
 
     let z = undefined;
     if (this.opts.timeZone) {
@@ -282,7 +283,7 @@ class PolyDateFormatter {
     if (this.originalZone) {
       return parts.map((part) => {
         if (part.type === "timeZoneName") {
-          const offsetName = this.originalZone.offsetName(this.dt.ts, {
+          const offsetName = this.originalZone.offsetName(this.originalTs, {
             locale: this.dt.locale,
             format: this.opts.timeZoneName,
           });
