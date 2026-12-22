@@ -548,6 +548,89 @@ test("DateTime#toLocaleString() shows things in the right custom zone with timeS
   );
 });
 
+class TransitionCustomZone extends Zone {
+  constructor(offsetBefore, offsetAfter) {
+    super();
+    this._offsetBefore = offsetBefore;
+    this._offsetAfter = offsetAfter;
+  }
+
+  get isUniversal() {
+    return false;
+  }
+
+  get isValid() {
+    return true;
+  }
+
+  get name() {
+    return "Custom/Transition";
+  }
+
+  get type() {
+    return "custom";
+  }
+
+  equals(zone) {
+    return (
+      zone instanceof TransitionCustomZone &&
+      zone._offsetBefore === this._offsetBefore &&
+      zone._offsetAfter === this._offsetAfter
+    );
+  }
+
+  offset(ts) {
+    return ts < 0 ? this._offsetBefore : this._offsetAfter;
+  }
+
+  offsetName(ts) {
+    return ts < 0 ? "BEFORE" : "AFTER";
+  }
+
+  formatOffset(...args) {
+    return FixedOffsetZone.prototype.formatOffset(...args);
+  }
+}
+
+test("DateTime#toLocaleString() passes original timestamp to offsetName for custom zones near transitions", () => {
+  const opts = { hour: "numeric", timeZoneName: "short" };
+
+  // Positive offset before transition would shift surrogate UTC date into AFTER if unadjusted
+  expect(
+    DateTime.fromMillis(-1800000, { zone: new TransitionCustomZone(60, 120), locale: "en-US" })
+      .toLocaleParts(opts)
+      .find((part) => part.type === "timeZoneName").value
+  ).toBe("BEFORE");
+
+  // Negative offset after transition would shift surrogate UTC date into BEFORE if unadjusted
+  expect(
+    DateTime.fromMillis(1800000, { zone: new TransitionCustomZone(-120, -60), locale: "en-US" })
+      .toLocaleParts(opts)
+      .find((part) => part.type === "timeZoneName").value
+  ).toBe("AFTER");
+
+  // Exact transition boundary with negative offset
+  expect(
+    DateTime.fromMillis(0, { zone: new TransitionCustomZone(-60, -120), locale: "en-US" })
+      .toLocaleParts(opts)
+      .find((part) => part.type === "timeZoneName").value
+  ).toBe("AFTER");
+
+  // Zero offset at boundary still matches original timestamp
+  expect(
+    DateTime.fromMillis(-1, { zone: new TransitionCustomZone(0, 60), locale: "en-US" })
+      .toLocaleParts(opts)
+      .find((part) => part.type === "timeZoneName").value
+  ).toBe("BEFORE");
+
+  // Explicit timeZone option overrides custom zone formatting
+  expect(
+    DateTime.fromMillis(-1800000, { zone: new TransitionCustomZone(60, 120), locale: "en-US" })
+      .toLocaleParts({ ...opts, timeZone: "UTC" })
+      .find((part) => part.type === "timeZoneName").value
+  ).toBe("UTC");
+});
+
 test("DateTime#toLocaleString uses locale-appropriate time formats", () => {
   expect(dt.reconfigure({ locale: "en-US" }).toLocaleString(DateTime.TIME_SIMPLE)).toBe("9:23 AM");
   expect(dt.reconfigure({ locale: "en-US" }).toLocaleString(DateTime.TIME_24_SIMPLE)).toBe("09:23");
