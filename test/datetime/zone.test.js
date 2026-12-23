@@ -278,6 +278,12 @@ test("DateTime#offset returns NaN for invalid times", () => {
   expect(zoned.isInDST).toBeFalsy();
 });
 
+test("DateTime returns distinct short and long offset names in Greek", () => {
+  const zoned = DateTime.fromISO("2025-01-15", { zone: "America/New_York", locale: "el" });
+  expect(zoned.offsetNameShort).toBe("GMT-5");
+  expect(zoned.offsetNameLong).toBe("Ανατολική χειμερινή ώρα Βόρειας Αμερικής");
+});
+
 test("DateTime#offsetNameLong returns null for invalid times", () => {
   const zoned = DateTime.invalid("because");
   expect(zoned.offsetNameLong).toBe(null);

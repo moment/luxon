@@ -146,6 +146,10 @@ test("DateTime#toFormat('ZZZZ') returns the short offset name", () => {
   expect(dt.toUTC().toFormat("ZZZZ")).toBe("UTC");
 });
 
+test("DateTime#toFormat('ZZZZ') returns the short offset name in Greek", () => {
+  expect(ny.setLocale("el").toFormat("ZZZZ")).toBe("GMT-4");
+});
+
 test("DateTime#toFormat('ZZZZZ') returns the full offset name", () => {
   const zoned = dt.setZone("America/Los_Angeles");
   expect(zoned.toFormat("ZZZZZ")).toBe("Pacific Daylight Time");
