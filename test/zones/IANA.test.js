@@ -65,6 +65,11 @@ test("IANAZone.offsetName with a short format", () => {
   expect(offsetName).toBe("GMT-3");
 });
 
+test("IANAZone.offsetName returns the short offset name in Greek", () => {
+  const zone = IANAZone.create("America/New_York");
+  expect(zone.offsetName(Date.UTC(2025, 0, 15), { format: "short", locale: "el" })).toBe("GMT-5");
+});
+
 test("IANAZone.formatOffset with a short format", () => {
   const zone = new IANAZone("America/Santiago");
   const offsetName = zone.formatOffset(1552089600, "short");

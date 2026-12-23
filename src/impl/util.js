@@ -249,24 +249,15 @@ export function untruncateYear(year) {
 // PARSING
 
 export function parseZoneInfo(ts, offsetFormat, locale, timeZone = null) {
-  const date = new Date(ts),
-    intlOpts = {
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    };
+  // Forcing a 24-hour clock can make Intl return a long name for "short" in Greek.
+  const intlOpts = { timeZoneName: offsetFormat };
 
   if (timeZone) {
     intlOpts.timeZone = timeZone;
   }
 
-  const modified = { timeZoneName: offsetFormat, ...intlOpts };
-
-  const parsed = new Intl.DateTimeFormat(locale, modified)
-    .formatToParts(date)
+  const parsed = new Intl.DateTimeFormat(locale, intlOpts)
+    .formatToParts(new Date(ts))
     .find((m) => m.type.toLowerCase() === "timezonename");
   return parsed ? parsed.value : null;
 }
