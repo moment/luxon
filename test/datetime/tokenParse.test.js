@@ -316,6 +316,39 @@ test("DateTime.fromFormat() parses format month names", () => {
   expect(i.day).toBe(25);
 });
 
+test("DateTime.fromFormat() preserves a month supplied with its quarter", () => {
+  for (let month = 1; month <= 12; month++) {
+    const date = DateTime.utc(2024, month, 1).endOf("month");
+    for (const format of ["yyyy-MM-dd (q)", "qq yyyy-LL-dd", "yyyy LLLL d q"]) {
+      const text = date.toFormat(format, { locale: "en-US" });
+      const parsed = DateTime.fromFormat(text, format, { locale: "en-US", zone: "utc" });
+      expect(parsed.toISODate()).toBe(date.toISODate());
+    }
+  }
+});
+
+test("DateTime.fromFormat() rejects a quarter inconsistent with the month", () => {
+  expect(DateTime.fromFormat("2026-12 Q3", "yyyy-MM 'Q'q").invalidReason).toBe(
+    "mismatched quarter"
+  );
+  expect(DateTime.fromFormat("2026-01 Q2", "yyyy-MM 'Q'q").isValid).toBe(false);
+  expect(DateTime.fromFormat("03 April Q1", "MM LLLL 'Q'q").isValid).toBe(false);
+  expect(DateTime.fromFormat("Q05 2026-12", "'Q'qq yyyy-LL").isValid).toBe(false);
+});
+
+test("DateTime.fromFormat() preserves ordinal and week dates supplied with their quarter", () => {
+  for (let ordinal = 1; ordinal <= 366; ordinal++) {
+    const date = DateTime.utc(2024, 1, 1).plus({ days: ordinal - 1 });
+    for (const format of ["yyyy-ooo (q)", "(q) yyyy-o", "kkkk-'W'WW-c (q)"]) {
+      const parsed = DateTime.fromFormat(date.toFormat(format), format, { zone: "utc" });
+      expect(parsed.toISODate()).toBe(date.toISODate());
+    }
+  }
+
+  const week = DateTime.fromFormat("2026-W52 (4)", "kkkk-'W'WW (q)", { zone: "utc" });
+  expect(week.toISODate()).toBe("2026-12-21");
+});
+
 test("DateTime.fromFormat() parses quarters", () => {
   const i = DateTime.fromFormat("1982Q2", "yyyy'Q'q");
   expect(i.year).toBe(1982);
