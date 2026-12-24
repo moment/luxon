@@ -367,7 +367,10 @@ function dateTimeFromMatches(matches) {
   if (!isUndefined(matches.q)) {
     const months = [matches.M, matches.L].filter((month) => !isUndefined(month));
     if (months.length === 0) {
-      matches.M = (matches.q - 1) * 3 + 1;
+      // Ordinal and week dates already identify the day, so a month must not be added to them.
+      if ([matches.o, matches.W, matches.k].every(isUndefined)) {
+        matches.M = (matches.q - 1) * 3 + 1;
+      }
     } else if (months.some((month) => Math.ceil(month / 3) !== matches.q)) {
       return [null, zone, specificOffset, "mismatched quarter"];
     }
