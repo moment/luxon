@@ -1702,6 +1702,11 @@ export default class DateTime {
    * Add a period of time to this DateTime and return the resulting DateTime
    *
    * Adding hours, minutes, seconds, or milliseconds increases the timestamp by the right number of milliseconds. Adding days, months, or years shifts the calendar, accounting for DSTs and leap years along the way. Thus, `dt.plus({ hours: 24 })` may result in a different time than `dt.plus({ days: 1 })` if there's a DST shift in between.
+   *
+   * When clocks move back, two instants can share a local time. For example, both occurrences of
+   * 01:30 in New York on November 1, 2026 become the same 01:30 the next day when you add a day.
+   * Subtracting that day can return the other occurrence. To recover the original instant in this
+   * case, use {@link DateTime#getPossibleOffsets} on the result and select the original offset.
    * @param {Duration|Object|number} duration - The amount to add. Either a Luxon Duration, a number of milliseconds, the object argument to Duration.fromObject()
    * @example DateTime.now().plus(123) //~> in 123 milliseconds
    * @example DateTime.now().plus({ minutes: 15 }) //~> in 15 minutes
