@@ -6,6 +6,16 @@ This section covers creating strings to represent a DateTime. There are three ty
 2.  Internationalizable human-readable formats
 3.  Token-based formatting
 
+Check `dt.isValid` before formatting a date from user input. An invalid DateTime can produce different results depending on the method:
+
+```js
+const dt = DateTime.fromISO("2023-02-29");
+dt.toISO(); //=> null
+dt.toLocaleString(); //=> 'Invalid DateTime'
+dt.toLocaleParts(); //=> []
+const label = dt.isValid ? dt.toLocaleString() : "Choose a valid date";
+```
+
 ## Technical formats (strings for computers)
 
 ### ISO 8601
