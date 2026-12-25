@@ -1825,7 +1825,7 @@ export default class DateTime {
    * @example DateTime.now().setLocale('fr').toFormat('yyyy LLL dd') //=> '2017 avr. 22'
    * @example DateTime.now().toFormat('yyyy LLL dd', { locale: "fr" }) //=> '2017 avr. 22'
    * @example DateTime.now().toFormat("HH 'hours and' mm 'minutes'") //=> '20 hours and 55 minutes'
-   * @return {string}
+   * @return {string} The formatted string, or "Invalid DateTime" if this DateTime is invalid.
    */
   toFormat(fmt, opts = {}) {
     return this.isValid
@@ -1850,7 +1850,7 @@ export default class DateTime {
    * @example DateTime.now().toLocaleString({ weekday: 'long', month: 'long', day: '2-digit' }); //=> 'Thursday, April 20'
    * @example DateTime.now().toLocaleString({ weekday: 'short', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }); //=> 'Thu, Apr 20, 11:27 AM'
    * @example DateTime.now().toLocaleString({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); //=> '11:32'
-   * @return {string}
+   * @return {string} The formatted string, or "Invalid DateTime" if this DateTime is invalid.
    */
   toLocaleString(formatOpts = Formats.DATE_SHORT, opts = {}) {
     return this.isValid
@@ -1870,6 +1870,7 @@ export default class DateTime {
    *                                   //=>   { type: 'literal', value: '/' },
    *                                   //=>   { type: 'year', value: '1982' }
    *                                   //=> ]
+   * @return {Object[]} The formatted parts, or an empty array if this DateTime is invalid.
    */
   toLocaleParts(opts = {}) {
     return this.isValid
@@ -1892,7 +1893,7 @@ export default class DateTime {
    * @example DateTime.now().toISO({ format: 'basic' }) //=> '20170422T204705.335-0400'
    * @example DateTime.now().toISO({ precision: 'day' }) //=> '2017-04-22Z'
    * @example DateTime.now().toISO({ precision: 'minute' }) //=> '2017-04-22T20:47Z'
-   * @return {string|null}
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toISO({
     format = "extended",
@@ -1931,7 +1932,7 @@ export default class DateTime {
    * @example DateTime.utc(1982, 5, 25).toISODate() //=> '1982-05-25'
    * @example DateTime.utc(1982, 5, 25).toISODate({ format: 'basic' }) //=> '19820525'
    * @example DateTime.utc(1982, 5, 25).toISODate({ precision: 'month' }) //=> '1982-05'
-   * @return {string|null}
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toISODate({ format = "extended", precision = "day" } = {}) {
     if (!this.isValid) {
@@ -1943,7 +1944,7 @@ export default class DateTime {
   /**
    * Returns an ISO 8601-compliant string representation of this DateTime's week date
    * @example DateTime.utc(1982, 5, 25).toISOWeekDate() //=> '1982-W21-2'
-   * @return {string}
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toISOWeekDate() {
     return toTechFormat(this, "kkkk-'W'WW-c");
@@ -1964,7 +1965,7 @@ export default class DateTime {
    * @example DateTime.utc().set({ hour: 7, minute: 34 }).toISOTime({ format: 'basic' }) //=> '073419.361Z'
    * @example DateTime.utc().set({ hour: 7, minute: 34 }).toISOTime({ includePrefix: true }) //=> 'T07:34:19.361Z'
    * @example DateTime.utc().set({ hour: 7, minute: 34, second: 56 }).toISOTime({ precision: 'minute' }) //=> '07:34Z'
-   * @return {string}
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toISOTime({
     suppressMilliseconds = false,
@@ -1999,7 +2000,7 @@ export default class DateTime {
    * Returns an RFC 2822-compatible string representation of this DateTime
    * @example DateTime.utc(2014, 7, 13).toRFC2822() //=> 'Sun, 13 Jul 2014 00:00:00 +0000'
    * @example DateTime.local(2014, 7, 13).toRFC2822() //=> 'Sun, 13 Jul 2014 00:00:00 -0400'
-   * @return {string}
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toRFC2822() {
     return toTechFormat(this, "EEE, dd LLL yyyy HH:mm:ss ZZZ", false);
@@ -2011,7 +2012,7 @@ export default class DateTime {
    * @see https://www.w3.org/Protocols/rfc2616/rfc2616-sec3.html#sec3.3.1
    * @example DateTime.utc(2014, 7, 13).toHTTP() //=> 'Sun, 13 Jul 2014 00:00:00 GMT'
    * @example DateTime.utc(2014, 7, 13, 19).toHTTP() //=> 'Sun, 13 Jul 2014 19:00:00 GMT'
-   * @return {string}
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toHTTP() {
     return toTechFormat(this.toUTC(), "EEE, dd LLL yyyy HH:mm:ss 'GMT'");
@@ -2020,7 +2021,7 @@ export default class DateTime {
   /**
    * Returns a string representation of this DateTime appropriate for use in SQL Date
    * @example DateTime.utc(2014, 7, 13).toSQLDate() //=> '2014-07-13'
-   * @return {string|null}
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toSQLDate() {
     if (!this.isValid) {
@@ -2039,7 +2040,7 @@ export default class DateTime {
    * @example DateTime.now().toSQL() //=> '05:15:16.345 -04:00'
    * @example DateTime.now().toSQL({ includeOffset: false }) //=> '05:15:16.345'
    * @example DateTime.now().toSQL({ includeZone: false }) //=> '05:15:16.345 America/New_York'
-   * @return {string}
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toSQLTime({ includeOffset = true, includeZone = false, includeOffsetSpace = true } = {}) {
     let fmt = "HH:mm:ss.SSS";
@@ -2068,7 +2069,7 @@ export default class DateTime {
    * @example DateTime.local(2014, 7, 13).toSQL() //=> '2014-07-13 00:00:00.000 -04:00'
    * @example DateTime.local(2014, 7, 13).toSQL({ includeOffset: false }) //=> '2014-07-13 00:00:00.000'
    * @example DateTime.local(2014, 7, 13).toSQL({ includeZone: true }) //=> '2014-07-13 00:00:00.000 America/New_York'
-   * @return {string}
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toSQL(opts = {}) {
     if (!this.isValid) {
@@ -2080,7 +2081,7 @@ export default class DateTime {
 
   /**
    * Returns a string representation of this DateTime appropriate for debugging
-   * @return {string}
+   * @return {string} The formatted string, or "Invalid DateTime" if this DateTime is invalid.
    */
   toString() {
     return this.isValid ? this.toISO() : INVALID;
@@ -2132,7 +2133,7 @@ export default class DateTime {
 
   /**
    * Returns an ISO 8601 representation of this DateTime appropriate for use in JSON.
-   * @return {string}
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toJSON() {
     return this.toISO();
@@ -2284,6 +2285,7 @@ export default class DateTime {
    * @example DateTime.now().minus({ days: 2 }).toRelative() //=> "2 days ago"
    * @example DateTime.now().minus({ days: 2 }).toRelative({ unit: "hours" }) //=> "48 hours ago"
    * @example DateTime.now().minus({ hours: 36 }).toRelative({ round: false }) //=> "1.5 days ago"
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toRelative(options = {}) {
     if (!this.isValid) return null;
@@ -2315,6 +2317,7 @@ export default class DateTime {
    * @example DateTime.now().setLocale("es").plus({ days: 1 }).toRelativeCalendar() //=> "mañana"
    * @example DateTime.now().plus({ days: 1 }).toRelativeCalendar({ locale: "fr" }) //=> "demain"
    * @example DateTime.now().minus({ days: 2 }).toRelativeCalendar() //=> "2 days ago"
+   * @return {string|null} The formatted string, or null if this DateTime is invalid.
    */
   toRelativeCalendar(options = {}) {
     if (!this.isValid) return null;
