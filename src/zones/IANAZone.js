@@ -54,6 +54,27 @@ function partsOffset(dtf, date) {
   return filled;
 }
 
+// Since 1973 every zone has only changed its offset on a whole minute, so all timestamps within
+// the same minute share one offset. Before that, some changes happened in the middle of a minute.
+const wholeMinuteChangesSince = Date.UTC(1973, 0, 1);
+
+// For each zone we remember the offsets of a few minutes. A minute always goes to the same slot,
+// and a prime number of slots keeps "now", "a day ago" and "a week ago" from sharing one.
+const offsetSlots = 61;
+
+const offsetCache = new Map();
+function getCachedOffsets(zoneName) {
+  let cached = offsetCache.get(zoneName);
+  if (cached === undefined) {
+    cached = {
+      minutes: new Array(offsetSlots).fill(null),
+      offsets: new Array(offsetSlots).fill(null),
+    };
+    offsetCache.set(zoneName, cached);
+  }
+  return cached;
+}
+
 const ianaZoneCache = new Map();
 /**
  * A zone identified by an IANA identifier, like America/New_York
@@ -79,6 +100,7 @@ export default class IANAZone extends Zone {
   static resetCache() {
     ianaZoneCache.clear();
     dtfCache.clear();
+    offsetCache.clear();
   }
 
   /**
@@ -204,6 +226,12 @@ export default class IANAZone extends Zone {
 
     if (isNaN(date)) return NaN;
 
+    // asking Intl is slow, and the same few minutes are often asked for again and again
+    const cached = +date >= wholeMinuteChangesSince ? getCachedOffsets(this.name) : null;
+    const epochMinute = Math.floor(+date / 60000);
+    const slot = epochMinute % offsetSlots;
+    if (cached && cached.minutes[slot] === epochMinute) return cached.offsets[slot];
+
     const dtf = makeDTF(this.name);
     let [year, month, day, adOrBc, hour, minute, second] = dtf.formatToParts
       ? partsOffset(dtf, date)
@@ -229,7 +257,13 @@ export default class IANAZone extends Zone {
     let asTS = +date;
     const over = asTS % 1000;
     asTS -= over >= 0 ? over : 1000 + over;
-    return (asUTC - asTS) / (60 * 1000);
+    const offset = (asUTC - asTS) / (60 * 1000);
+
+    if (cached) {
+      cached.minutes[slot] = epochMinute;
+      cached.offsets[slot] = offset;
+    }
+    return offset;
   }
 
   /**
