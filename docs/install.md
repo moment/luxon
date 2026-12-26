@@ -1,6 +1,30 @@
 # Install guide
 
-Luxon provides different builds for different JS environments. See below for a link to the right one and instructions on how to use it. Luxon supports all modern platforms, but see [the support matrix](matrix.md) for additional details.
+## Install with a package manager
+
+For Node.js or an app built with a tool like Vite or Webpack, install Luxon with your package manager. Choose one of these commands:
+
+```sh
+npm install luxon
+yarn add luxon
+pnpm add luxon
+```
+
+Then import the classes you need. There's no need to download a separate file.
+
+```js
+import { DateTime } from "luxon";
+```
+
+For CommonJS, use:
+
+```js
+const { DateTime } = require("luxon");
+```
+
+## Node
+
+Luxon requires Node.js 12 or later. Official Node.js builds include full ICU data by default starting with Node.js 13. If your build has limited locale support, see [Node's instructions for providing ICU data](https://nodejs.org/api/intl.html#providing-icu-data-at-runtime).
 
 ## Basic browser setup
 
@@ -21,37 +45,21 @@ You may wish to alias the classes you use:
 var DateTime = luxon.DateTime;
 ```
 
-## Node.js
+## ES modules in the browser
 
-Supports Node.js 6+. Install via NPM:
+- [Download full](https://moment.github.io/luxon/es6/luxon.mjs)
+- [Download minified](https://moment.github.io/luxon/es6/luxon.min.mjs)
 
-```
-npm install --save luxon
-```
+If you're serving a page without a bundler or import map, use a path to the module. For example, serve `luxon.mjs` alongside your HTML file and use:
 
-```js
-const { DateTime } = require("luxon");
-```
-
-If you want to work with locales, you need ICU support:
-
- 1. **For Node.js 13+, it comes built-in, no action necessary**
- 2. For older versions of Node.js (only 12 is supported), you need to install it yourself:
-    1. Install a build of Node.js with full ICU baked in, such as via nvm: nvm install <version> -s --with-intl=full-icu --download=all or brew: brew install node --with-full-icu
-    2. Install the ICU data externally and point Node.js to it. The instructions on how to do that are below.
-
-The instructions for using full-icu as a package are a little confusing. Node.js can't automatically discover that you've installed it, so you need to tell it where to find the data, like this:
-
-```
-npm install full-icu
-node --icu-data-dir=./node_modules/full-icu
+```html
+<script type="module">
+  import { DateTime } from "./luxon.mjs";
+  console.log(DateTime.now().toISO());
+</script>
 ```
 
-You can also point to the data with an environment var, like this:
-
-```
-NODE_ICU_DATA="$(pwd)/node_modules/full-icu" node
-```
+If you downloaded the minified version, use `"./luxon.min.mjs"` instead.
 
 ## AMD (System.js, RequireJS, etc)
 
@@ -62,25 +70,6 @@ NODE_ICU_DATA="$(pwd)/node_modules/full-icu" node
 requirejs(["luxon"], function(luxon) {
   //...
 });
-```
-
-## ES6
-
-- [Download full](https://moment.github.io/luxon/es6/luxon.mjs)
-- [Download minified](https://moment.github.io/luxon/es6/luxon.min.mjs)
-
-```js
-import { DateTime } from "luxon";
-```
-
-## Webpack
-
-```
-npm install --save luxon
-```
-
-```js
-import { DateTime } from "luxon";
 ```
 
 ## Types
@@ -101,13 +90,4 @@ npm install --save-dev @types/luxon
 
 ## React Native
 
-React Native >=0.70 works just fine out of the box. Older versions of React Native for Android (or if you disable Hermes) doesn't include Intl support by default, which you need for [a lot of Luxon's functionality](matrix.md).
-
-For React Native >=0.60, you should configure the build flavor of jsc in `android/app/build.gradle`:
-
-```diff
--def jscFlavor = 'org.webkit:android-jsc:+'
-+def jscFlavor = 'org.webkit:android-jsc-intl:+'
-```
-
-For even older versions of React Native you can use [jsc-android-buildscripts](https://github.com/SoftwareMansion/jsc-android-buildscripts) to fix it.
+Use the package manager and import examples at the top of this page. Luxon relies on the JavaScript runtime's `Intl` support, which can vary across devices and platforms. Test the locales and time zones your app uses on each target platform. If an API you need is missing, you may need a polyfill. See the [support matrix](matrix.md) for examples.
