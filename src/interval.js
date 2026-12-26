@@ -271,7 +271,10 @@ export default class Interval {
     const start = this.start.startOf(unit, opts);
     let end;
     if (opts?.useLocaleWeeks) {
-      end = this.end.reconfigure({ locale: start.locale });
+      end = this.end.reconfigure({
+        locale: start.locale,
+        weekSettings: start.loc.getWeekSettings(),
+      });
     } else {
       end = this.end;
     }
