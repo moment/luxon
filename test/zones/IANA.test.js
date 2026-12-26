@@ -131,3 +131,46 @@ test("IANAZone returns canonical zone name regardless of input casing", () => {
   expect(new IANAZone("EUROPE/PARIS").name).toBe("Europe/Paris");
   expect(new IANAZone("Asia/Tokyo").name).toBe("Asia/Tokyo");
 });
+
+test("IANAZone#offset is right on both sides of an offset change, in any order", () => {
+  const zone = new IANAZone("America/New_York");
+  const change = Date.UTC(2024, 2, 10, 7);
+  for (const [ts, offset] of [
+    [change - 1, -300],
+    [change, -240],
+    [change + 59999, -240],
+    [change - 60000, -300],
+    [change - 1, -300],
+    [change, -240],
+    [change + 60 * 60000, -240],
+  ]) {
+    expect(zone.offset(ts)).toBe(offset);
+  }
+});
+
+test("IANAZone#offset keeps the offsets of different zones apart", () => {
+  const ts = Date.UTC(2024, 0, 15, 12);
+  expect(new IANAZone("America/New_York").offset(ts)).toBe(-300);
+  expect(new IANAZone("Europe/Paris").offset(ts)).toBe(60);
+});
+
+test("IANAZone#offset leaves the zone itself unchanged", () => {
+  const zone = Object.freeze(new IANAZone("America/New_York"));
+  zone.offset(Date.UTC(2024, 2, 10, 7));
+  expect(zone).toEqual(new IANAZone("America/New_York"));
+});
+
+test("IANAZone#offset still returns NaN for timestamps that are not valid dates", () => {
+  const zone = new IANAZone("America/New_York");
+  expect(zone.offset(8.64e15)).toBe(-240);
+  expect(zone.offset(8.64e15 + 1)).toBeNaN();
+});
+
+test("IANAZone#offset handles changes in the middle of a minute", () => {
+  // Liberia moved from -00:44:30 to UTC on 7 January 1972
+  const zone = new IANAZone("Africa/Monrovia");
+  const change = Date.UTC(1972, 0, 7, 0, 44, 30);
+  expect(zone.offset(change - 1)).toBe(-44.5);
+  expect(zone.offset(change)).toBe(0);
+  expect(zone.offset(change - 1)).toBe(-44.5);
+});
