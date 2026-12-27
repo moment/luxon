@@ -9,6 +9,27 @@ test("Explicitly invalid durations are invalid", () => {
   expect(dur.invalidExplanation).toBe("seriously, just because");
 });
 
+test("Duration#reconfigure preserves invalid durations", () => {
+  const dur = Duration.invalid("because", "more details");
+  const result = dur.reconfigure({ locale: "fr" });
+
+  expect(result.isValid).toBe(false);
+  expect(result.invalidReason).toBe("because");
+  expect(result.invalidExplanation).toBe("more details");
+  expect(result.toISO()).toBeNull();
+  expect(result.toMillis()).toBe(NaN);
+});
+
+test("Duration#reconfigure preserves values of valid durations", () => {
+  const dur = Duration.fromObject({ minutes: 5 }, { locale: "en" });
+  const result = dur.reconfigure({ locale: "fr" });
+
+  expect(result.isValid).toBe(true);
+  expect(result.locale).toBe("fr");
+  expect(result.toObject()).toEqual({ minutes: 5 });
+  expect(dur.locale).toBe("en");
+});
+
 test("throwOnInvalid throws", () => {
   try {
     Settings.throwOnInvalid = true;
