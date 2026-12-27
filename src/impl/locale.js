@@ -383,7 +383,7 @@ export default class Locale {
     this.weekSettings = weekSettings;
     this.intl = intlConfigString(this.locale, this.numberingSystem, this.outputCalendar);
 
-    this.weekdaysCache = { format: {}, standalone: {} };
+    this.weekdaysCache = { format: {}, formatWithoutYear: {}, standalone: {} };
     this.monthsCache = { format: {}, standalone: {} };
     this.meridiemCache = null;
     this.eraCache = {};
@@ -449,12 +449,13 @@ export default class Locale {
     });
   }
 
-  weekdays(length, format = false) {
+  weekdays(length, format = false, withYear = true) {
     return listStuff(this, length, English.weekdays, () => {
       const intl = format
-          ? { weekday: length, year: "numeric", month: "long", day: "numeric" }
-          : { weekday: length },
-        formatStr = format ? "format" : "standalone";
+        ? { weekday: length, month: "long", day: "numeric" }
+        : { weekday: length };
+      if (format && withYear) intl.year = "numeric";
+      const formatStr = !format ? "standalone" : withYear ? "format" : "formatWithoutYear";
       if (!this.weekdaysCache[formatStr][length]) {
         this.weekdaysCache[formatStr][length] = mapWeekdays((dt) =>
           this.extract(dt, intl, "weekday")

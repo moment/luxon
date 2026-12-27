@@ -388,14 +388,17 @@ test("DateTime.fromFormat() validates weekday names", () => {
 });
 
 // Norwegian Nynorsk distinguishes short weekday forms and Yoruba distinguishes long ones.
+// In Finnish the year in DDDD can change the weekday even within the same format.
 test.each([
-  ["nn", "EEE"],
-  ["nn", "ccc"],
-  ["yo", "EEEE"],
-  ["yo", "cccc"],
-])("DateTime.fromFormat() round-trips %s weekday names with %s", (locale, token) => {
+  ["nn", "EEE yyyy-MM-dd"],
+  ["nn", "ccc yyyy-MM-dd"],
+  ["yo", "EEEE yyyy-MM-dd"],
+  ["yo", "cccc yyyy-MM-dd"],
+  ["fi", "EEEE yyyy-MM-dd"],
+  ["fi", "DDDD"],
+  ["fi", "EEEE DDDD"],
+])("DateTime.fromFormat() round-trips %s weekday names with %s", (locale, format) => {
   const date = DateTime.utc(2023, 1, 2).setLocale(locale),
-    format = token + " yyyy-MM-dd",
     text = date.toFormat(format);
   expect(DateTime.fromFormat(text, format, { locale }).toISODate()).toBe(date.toISODate());
 });
