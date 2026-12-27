@@ -163,14 +163,16 @@ function unitForToken(token, loc) {
         case "E":
         case "c":
           return intUnit(one);
+        // A year can change the weekday form (e.g. Finnish). Only macros include
+        // it in the Intl options used to format the weekday.
         case "EEE":
-          return oneOf(loc.weekdays("short", false), 1);
+          return oneOf(loc.weekdays("short", true, !!t.withYear), 1);
         case "EEEE":
-          return oneOf(loc.weekdays("long", false), 1);
+          return oneOf(loc.weekdays("long", true, !!t.withYear), 1);
         case "ccc":
-          return oneOf(loc.weekdays("short", true), 1);
+          return oneOf(loc.weekdays("short", false), 1);
         case "cccc":
-          return oneOf(loc.weekdays("long", true), 1);
+          return oneOf(loc.weekdays("long", false), 1);
         // offset/zone
         case "Z":
         case "ZZ":
@@ -280,10 +282,9 @@ function tokenForPart(part, formatOpts, resolvedOpts) {
   }
 
   if (val) {
-    return {
-      literal: false,
-      val,
-    };
+    const token = { literal: false, val };
+    if (type === "weekday" && formatOpts.year) token.withYear = true;
+    return token;
   }
 
   return undefined;
