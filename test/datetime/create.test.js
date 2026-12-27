@@ -763,6 +763,23 @@ test("DateTime.fromObject() returns invalid for invalid values", () => {
   expect(DateTime.fromObject({ weekYear: 2017, weekNumber: 15, weekday: 0 }).isValid).toBe(false);
 });
 
+test.each(["weekNumber", "localWeekNumber", "weekday", "localWeekday"])(
+  "DateTime.fromObject() rejects %s zero on its own",
+  (unit) => {
+    expect(DateTime.fromObject({ [unit]: 0 }).invalidReason).toBe("unit out of range");
+  }
+);
+
+test("DateTime.fromObject() uses an explicit week year of zero", () => {
+  expect(DateTime.fromObject({ weekYear: 0 }, { zone: "utc" }).toISODate()).toBe("0000-01-03");
+});
+
+test("DateTime.fromObject() rejects week zero mixed with Gregorian units", () => {
+  expect(() => DateTime.fromObject({ year: 2021, localWeekNumber: 0 })).toThrow(
+    /Can't mix weekYear/
+  );
+});
+
 test("DateTime.fromObject accepts the default locale", () => {
   withDefaultLocale("fr", () => expect(DateTime.fromObject({}).locale).toBe("fr"));
 });
@@ -789,6 +806,8 @@ test("DateTime.fromObject accepts plurals and weird capitalization", () => {
 });
 
 test("DateTime.fromObject validates weekdays", () => {
+  expect(DateTime.fromObject({ year: 2005, month: 12, day: 13, weekday: 0 }).isValid).toBe(false);
+
   let dt = DateTime.fromObject({ year: 2005, months: 12, day: 13, weekday: 1 });
   expect(dt.isValid).toBe(false);
 
