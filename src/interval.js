@@ -264,6 +264,7 @@ export default class Interval {
    * @param {string} [unit='milliseconds'] - the unit of time to count.
    * @param {Object} opts - options
    * @param {boolean} [opts.useLocaleWeeks=false] - If true, use weeks based on the locale, i.e. use the locale-dependent start of the week; this operation will always use the locale of the start DateTime
+   * @param {number} [opts.firstDayOfWeek] - The first day of the week, as a weekday number (1 = Monday, 7 = Sunday). Only applies to the 'weeks' unit and takes precedence over `useLocaleWeeks`
    * @return {number}
    */
   count(unit = "milliseconds", opts) {

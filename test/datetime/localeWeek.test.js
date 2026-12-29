@@ -293,3 +293,47 @@ describe("Week settings can be overridden", () => {
     });
   });
 });
+
+//------
+// .startOf() / .endOf() / .hasSame() with firstDayOfWeek
+//------
+test("startOf(week) with firstDayOfWeek uses the given weekday as the start of the week", () => {
+  const dt = DateTime.fromISO("2023-06-14T13:00:00Z", { setZone: true }); // Wednesday
+  expect(dt.startOf("week", { firstDayOfWeek: 7 }).toISO()).toBe("2023-06-11T00:00:00.000Z");
+  expect(dt.startOf("week", { firstDayOfWeek: 1 }).toISO()).toBe("2023-06-12T00:00:00.000Z");
+  expect(dt.startOf("week", { firstDayOfWeek: 3 }).toISO()).toBe("2023-06-14T00:00:00.000Z");
+  expect(dt.startOf("week", { firstDayOfWeek: 4 }).toISO()).toBe("2023-06-08T00:00:00.000Z");
+});
+
+test("startOf(week) with firstDayOfWeek handles crossing into the previous year", () => {
+  const dt = DateTime.fromISO("2023-01-01T13:00:00Z", { setZone: true }); // Sunday
+  expect(dt.startOf("week", { firstDayOfWeek: 1 }).toISO()).toBe("2022-12-26T00:00:00.000Z");
+  expect(dt.startOf("week", { firstDayOfWeek: 7 }).toISO()).toBe("2023-01-01T00:00:00.000Z");
+});
+
+test("startOf(week) with firstDayOfWeek takes precedence over useLocaleWeeks", () => {
+  const dt = DateTime.fromISO("2023-06-14T13:00:00Z", { setZone: true, locale: "en-US" });
+  expect(dt.startOf("week", { useLocaleWeeks: true, firstDayOfWeek: 1 }).toISO()).toBe(
+    "2023-06-12T00:00:00.000Z"
+  );
+});
+
+test("startOf(week) with an invalid firstDayOfWeek throws", () => {
+  const dt = DateTime.fromISO("2023-06-14T13:00:00Z", { setZone: true });
+  expect(() => dt.startOf("week", { firstDayOfWeek: 0 })).toThrow();
+  expect(() => dt.startOf("week", { firstDayOfWeek: 8 })).toThrow();
+  expect(() => dt.startOf("week", { firstDayOfWeek: 1.5 })).toThrow();
+});
+
+test("endOf(week) with firstDayOfWeek uses the given weekday as the start of the week", () => {
+  const dt = DateTime.fromISO("2023-06-14T13:00:00Z", { setZone: true }); // Wednesday
+  expect(dt.endOf("week", { firstDayOfWeek: 7 }).toISO()).toBe("2023-06-17T23:59:59.999Z");
+  expect(dt.endOf("week", { firstDayOfWeek: 3 }).toISO()).toBe("2023-06-20T23:59:59.999Z");
+});
+
+test("hasSame(week) with firstDayOfWeek uses the given weekday as the start of the week", () => {
+  const dt1 = DateTime.fromISO("2023-06-11T03:00:00Z", { setZone: true }); // Sunday
+  const dt2 = DateTime.fromISO("2023-06-14T03:00:00Z", { setZone: true }); // Wednesday
+  expect(dt1.hasSame(dt2, "week", { firstDayOfWeek: 7 })).toBe(true);
+  expect(dt1.hasSame(dt2, "week", { firstDayOfWeek: 1 })).toBe(false);
+});
