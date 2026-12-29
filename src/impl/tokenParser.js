@@ -275,7 +275,10 @@ function tokenForPart(part, formatOpts, resolvedOpts) {
     }
   }
   let val = partTypeStyleToTokenVal[actualType];
-  if (typeof val === "object") {
+  if (type === "month" && (resolvedOpts.month === "short" || resolvedOpts.month === "long")) {
+    // Intl can use full month names even when a macro requests abbreviations.
+    val = val[resolvedOpts.month];
+  } else if (typeof val === "object") {
     val = val[style];
   }
 

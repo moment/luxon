@@ -736,6 +736,15 @@ test("DateTime.format() uses local zone when setZone is false and zone id in inp
   expect(i.zoneName).toBe("America/New_York");
 });
 
+test("DateTime.fromFormat() parses DD when Intl uses full month names for short months", () => {
+  const opts = { locale: "rw" };
+  for (let month = 1; month <= 12; month++) {
+    const date = DateTime.local(2024, month, 25, opts);
+    const text = date.toFormat("DD");
+    expect(DateTime.fromFormat(text, "DD", opts).toISODate()).toBe(date.toISODate());
+  }
+});
+
 test("DateTime.fromFormat() parses localized macro tokens", () => {
   const formatGroups = [
     {
