@@ -1734,6 +1734,7 @@ export default class DateTime {
    * @param {string} unit - The unit to go to the beginning of. Can be 'year', 'quarter', 'month', 'week', 'day', 'hour', 'minute', 'second', or 'millisecond'.
    * @param {Object} opts - options
    * @param {boolean} [opts.useLocaleWeeks=false] - If true, use weeks based on the locale, i.e. use the locale-dependent start of the week
+   * @param {number} [opts.firstDayOfWeek] - The first day of the week, as a weekday number (1 = Monday, 7 = Sunday). Only applies to the 'week' unit and takes precedence over `useLocaleWeeks`
    * @example DateTime.local(2014, 3, 3).startOf('month').toISODate(); //=> '2014-03-01'
    * @example DateTime.local(2014, 3, 3).startOf('year').toISODate(); //=> '2014-01-01'
    * @example DateTime.local(2014, 3, 3).startOf('week').toISODate(); //=> '2014-03-03', weeks always start on Mondays
@@ -1741,7 +1742,7 @@ export default class DateTime {
    * @example DateTime.local(2014, 3, 3, 5, 30).startOf('hour').toISOTime(); //=> '05:00:00.000-05:00'
    * @return {DateTime}
    */
-  startOf(unit, { useLocaleWeeks = false } = {}) {
+  startOf(unit, { useLocaleWeeks = false, firstDayOfWeek } = {}) {
     if (!this.isValid) return this;
 
     const o = {},
@@ -1773,8 +1774,16 @@ export default class DateTime {
     }
 
     if (normalizedUnit === "weeks") {
-      if (useLocaleWeeks) {
-        const startOfWeek = this.loc.getStartOfWeek();
+      if (
+        firstDayOfWeek !== undefined &&
+        (!Number.isInteger(firstDayOfWeek) || firstDayOfWeek < 1 || firstDayOfWeek > 7)
+      ) {
+        throw new InvalidArgumentError(
+          "firstDayOfWeek must be an integer between 1 (Monday) and 7 (Sunday)"
+        );
+      }
+      if (useLocaleWeeks || firstDayOfWeek !== undefined) {
+        const startOfWeek = firstDayOfWeek ?? this.loc.getStartOfWeek();
         const { weekday } = this;
         if (weekday < startOfWeek) {
           o.weekNumber = this.weekNumber - 1;
@@ -1798,6 +1807,7 @@ export default class DateTime {
    * @param {string} unit - The unit to go to the end of. Can be 'year', 'quarter', 'month', 'week', 'day', 'hour', 'minute', 'second', or 'millisecond'.
    * @param {Object} opts - options
    * @param {boolean} [opts.useLocaleWeeks=false] - If true, use weeks based on the locale, i.e. use the locale-dependent start of the week
+   * @param {number} [opts.firstDayOfWeek] - The first day of the week, as a weekday number (1 = Monday, 7 = Sunday). Only applies to the 'week' unit and takes precedence over `useLocaleWeeks`
    * @example DateTime.local(2014, 3, 3).endOf('month').toISO(); //=> '2014-03-31T23:59:59.999-05:00'
    * @example DateTime.local(2014, 3, 3).endOf('year').toISO(); //=> '2014-12-31T23:59:59.999-05:00'
    * @example DateTime.local(2014, 3, 3).endOf('week').toISO(); // => '2014-03-09T23:59:59.999-05:00', weeks start on Mondays
@@ -2236,6 +2246,7 @@ export default class DateTime {
    * @param {string} unit - the unit of time to check sameness on
    * @param {Object} opts - options
    * @param {boolean} [opts.useLocaleWeeks=false] - If true, use weeks based on the locale, i.e. use the locale-dependent start of the week; only the locale of this DateTime is used
+   * @param {number} [opts.firstDayOfWeek] - The first day of the week, as a weekday number (1 = Monday, 7 = Sunday). Only applies to the 'week' unit and takes precedence over `useLocaleWeeks`
    * @example DateTime.now().hasSame(otherDT, 'day'); //~> true if otherDT is in the same current calendar day
    * @return {boolean}
    */
