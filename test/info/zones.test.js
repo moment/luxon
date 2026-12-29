@@ -27,8 +27,27 @@ test("Info.hasDST returns false for America/Cancun", () => {
   expect(Info.hasDST("America/Cancun")).toBe(false);
 });
 
-test("Info.hasDST returns true for Europe/Andora", () => {
-  expect(Info.hasDST("Europe/Andora")).toBe(true);
+test("Info.hasDST returns true for Europe/Andorra", () => {
+  expect(Info.hasDST("Europe/Andorra")).toBe(true);
+});
+
+test("Info.hasDST returns false for invalid zones", () => {
+  expect(Info.hasDST("Europe/Andora")).toBe(false);
+  expect(Info.hasDST("America/Blork")).toBe(false);
+  expect(Info.hasDST(new InvalidZone("bumblebee"))).toBe(false);
+});
+
+test("Info.hasDST returns false for UTC", () => {
+  expect(Info.hasDST("UTC")).toBe(false);
+});
+
+test("Info.hasDST treats null like the default zone", () => {
+  Helpers.withDefaultZone("America/New_York", () => {
+    expect(Info.hasDST(null)).toBe(true);
+  });
+  Helpers.withDefaultZone("America/Cancun", () => {
+    expect(Info.hasDST(null)).toBe(false);
+  });
 });
 
 test("Info.hasDST defaults to the global zone", () => {
