@@ -494,7 +494,7 @@ export default class Duration {
       .filter((n) => n);
 
     return this.loc
-      .listFormatter({ type: "conjunction", style: opts.listStyle || "narrow", ...opts })
+      .listFormatter({ type: "conjunction", ...opts, style: opts.listStyle || "narrow" })
       .format(l);
   }
 
