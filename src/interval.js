@@ -529,12 +529,11 @@ export default class Interval {
     let start = null,
       currentCount = 0;
     const results = [],
-      ends = intervals.map((i) => [
-        { time: i.s, type: "s" },
-        { time: i.e, type: "e" },
-      ]),
-      flattened = Array.prototype.concat(...ends),
-      arr = flattened.sort((a, b) => a.time - b.time);
+      arr = [];
+    for (const i of intervals) {
+      arr.push({ time: i.s, type: "s" }, { time: i.e, type: "e" });
+    }
+    arr.sort((a, b) => a.time - b.time);
 
     for (const i of arr) {
       currentCount += i.type === "s" ? 1 : -1;
