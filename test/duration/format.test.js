@@ -435,6 +435,14 @@ test("Duration#toHuman accepts number format opts", () => {
   );
 });
 
+test("Duration#toHuman keeps number style separate from listStyle", () => {
+  const d = Duration.fromObject({ hours: 2, minutes: 5 }, { locale: "en-US" });
+  expect(d.toHuman({ style: "unit", listStyle: "long" })).toEqual("2 hours and 5 minutes");
+  expect(d.toHuman({ style: "unit" })).toEqual("2 hours, 5 minutes");
+  expect(d.toHuman({ style: "decimal", listStyle: "long" })).toEqual("2 and 5");
+  expect(d.toHuman({ style: undefined, listStyle: "narrow" })).toEqual("2, 5");
+});
+
 test("Duration#toHuman accepts hiding of zero values", () => {
   expect(
     Duration.fromObject({
