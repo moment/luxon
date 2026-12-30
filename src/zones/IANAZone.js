@@ -54,6 +54,10 @@ function partsOffset(dtf, date) {
   return filled;
 }
 
+// Cache names separately so direct construction still returns a fresh zone.
+// Allow room for the common IANA names, but bound the number of case variants.
+const normalizedZoneCache = new Map();
+const maxCachedZoneNames = 512;
 const ianaZoneCache = new Map();
 /**
  * A zone identified by an IANA identifier, like America/New_York
@@ -78,6 +82,7 @@ export default class IANAZone extends Zone {
    */
   static resetCache() {
     ianaZoneCache.clear();
+    normalizedZoneCache.clear();
     dtfCache.clear();
   }
 
@@ -120,8 +125,19 @@ export default class IANAZone extends Zone {
     if (!zone) {
       return null;
     }
+    const cached = normalizedZoneCache.get(zone);
+    if (cached !== undefined) {
+      return cached;
+    }
     try {
-      return new Intl.DateTimeFormat("en-US", { timeZone: zone }).resolvedOptions().timeZone;
+      const { timeZone } = new Intl.DateTimeFormat("en-US", { timeZone: zone }).resolvedOptions();
+      if (typeof zone === "string") {
+        if (normalizedZoneCache.size >= maxCachedZoneNames) {
+          normalizedZoneCache.delete(normalizedZoneCache.keys().next().value);
+        }
+        normalizedZoneCache.set(zone, timeZone);
+      }
+      return timeZone;
     } catch (e) {
       return null;
     }

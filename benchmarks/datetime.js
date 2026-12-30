@@ -1,5 +1,6 @@
 import Benchmark from "benchmark";
 import DateTime from "../src/datetime.js";
+import IANAZone from "../src/zones/IANAZone.js";
 import Settings from "../src/settings.js";
 
 function runDateTimeSuite() {
@@ -47,6 +48,9 @@ function runDateTimeSuite() {
       })
       .add("DateTime#setZone", () => {
         dt.setZone("America/Los_Angeles");
+      })
+      .add("DateTime#setZone with a new IANAZone", () => {
+        dt.setZone(new IANAZone("America/Los_Angeles"));
       })
       .add("DateTime#toFormat", () => {
         dt.toFormat("yyyy-MM-dd");
