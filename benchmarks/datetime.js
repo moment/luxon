@@ -1,5 +1,6 @@
 import Benchmark from "benchmark";
 import DateTime from "../src/datetime.js";
+import Interval from "../src/interval.js";
 import Settings from "../src/settings.js";
 
 function runDateTimeSuite() {
@@ -7,6 +8,7 @@ function runDateTimeSuite() {
     const suite = new Benchmark.Suite();
 
     const dt = DateTime.now();
+    const disjoint = Array.from({ length: 5000 }, (_, i) => Interval.after(dt.plus(2 * i), 1));
 
     const formatParser = DateTime.buildFormatParser("yyyy/MM/dd HH:mm:ss.SSS");
 
@@ -64,6 +66,9 @@ function runDateTimeSuite() {
       .add("DateTime#format in german and no-cache", () => {
         dt.setLocale("de-De").toFormat("d. LLL. HH:mm");
         Settings.resetCaches();
+      })
+      .add("Interval.merge with 5000 disjoint intervals", () => {
+        Interval.merge(disjoint.slice());
       })
       .add("DateTime#add", () => {
         dt.plus({ milliseconds: 3434 });
