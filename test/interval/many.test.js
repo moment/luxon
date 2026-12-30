@@ -129,6 +129,14 @@ test("Interval.xor returns non-overlapping intervals as-is", () => {
   xor(ix, ix);
 });
 
+test("Interval.xor handles more intervals than a single function call can accept", () => {
+  const repeated = todayFrom(5, 8),
+    single = todayFrom(9, 10),
+    items = Array(150000).fill(repeated);
+  items.push(single);
+  xor(items, [single]);
+});
+
 test("Interval.xor returns empty for an empty input", () => {
   xor([], []);
 });
