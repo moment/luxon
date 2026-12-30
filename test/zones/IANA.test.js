@@ -1,5 +1,5 @@
-/* global test expect */
-import { FixedOffsetZone, IANAZone } from "../../src/luxon";
+/* global test expect jest */
+import { FixedOffsetZone, IANAZone, Settings } from "../../src/luxon";
 
 test("IANAZone.create returns a singleton per zone name", () => {
   expect(IANAZone.create("UTC")).toBe(IANAZone.create("UTC"));
@@ -14,6 +14,52 @@ test("IANAZone.create returns a singleton per zone name", () => {
 test("IANAZone.create should return IANAZone instance", () => {
   const result = IANAZone.create("America/Cancun");
   expect(result).toBeInstanceOf(IANAZone);
+});
+
+test("direct IANAZone construction reuses resolved names until caches are reset", () => {
+  IANAZone.resetCache();
+  const formatter = jest.spyOn(Intl, "DateTimeFormat");
+  try {
+    const first = new IANAZone("europe/paris");
+    const second = new IANAZone("europe/paris");
+    expect(second).not.toBe(first);
+    expect(second.name).toBe("Europe/Paris");
+    expect(IANAZone.isValidZone("europe/paris")).toBe(true);
+    expect(formatter).toHaveBeenCalledTimes(1);
+
+    Settings.resetCaches();
+    expect(IANAZone.normalizeZone("europe/paris")).toBe("Europe/Paris");
+    expect(formatter).toHaveBeenCalledTimes(2);
+  } finally {
+    formatter.mockRestore();
+    IANAZone.resetCache();
+  }
+});
+
+test("a cached normalized name does not replace a zone alias", () => {
+  expect(IANAZone.normalizeZone("Etc/GMT")).toBe("UTC");
+  expect(new IANAZone("Etc/GMT").name).toBe("Etc/GMT");
+});
+
+test("the normalization cache evicts the oldest name when full", () => {
+  IANAZone.resetCache();
+  // Supply more distinct valid names than the host's time zone database.
+  const formatter = jest.spyOn(Intl, "DateTimeFormat").mockImplementation((_, { timeZone }) => ({
+    resolvedOptions: () => ({ timeZone }),
+  }));
+  try {
+    for (let i = 0; i <= 512; i++) {
+      IANAZone.normalizeZone(`Test/Zone${i}`);
+    }
+    formatter.mockClear();
+    IANAZone.normalizeZone("Test/Zone512");
+    expect(formatter).not.toHaveBeenCalled();
+    IANAZone.normalizeZone("Test/Zone0");
+    expect(formatter).toHaveBeenCalledTimes(1);
+  } finally {
+    formatter.mockRestore();
+    IANAZone.resetCache();
+  }
 });
 
 test("IANAZone.isValidSpecifier", () => {
