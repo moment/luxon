@@ -509,7 +509,8 @@ export default class Interval {
           } else if (current.overlaps(item) || current.abutsStart(item)) {
             return [sofar, current.union(item)];
           } else {
-            return [sofar.concat([current]), item];
+            sofar.push(current);
+            return [sofar, item];
           }
         },
         [[], null]
