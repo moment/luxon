@@ -75,6 +75,7 @@ export default class FixedOffsetZone extends Zone {
 
   /**
    * The IANA name of this zone, i.e. `Etc/UTC` or `Etc/GMT+/-nn`
+   * IANA only has whole-hour zones, so for other offsets this is the offset itself, i.e. `+05:30`
    *
    * @override
    * @type {string}
@@ -82,6 +83,8 @@ export default class FixedOffsetZone extends Zone {
   get ianaName() {
     if (this.fixed === 0) {
       return "Etc/UTC";
+    } else if (this.fixed % 60 !== 0) {
+      return formatOffset(this.fixed, "short");
     } else {
       return `Etc/GMT${formatOffset(-this.fixed, "narrow")}`;
     }

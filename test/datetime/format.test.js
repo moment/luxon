@@ -159,6 +159,30 @@ test("DateTime#toISO() supports the extendedZone option", () => {
   );
 });
 
+test("DateTime#toISO({extendedZone}) writes offsets with minutes as an offset", () => {
+  const halfHour = dt.setZone("UTC+5:30");
+  expect(halfHour.toISO({ extendedZone: true })).toBe("1982-05-25T14:53:54.123+05:30[+05:30]");
+  expect(halfHour.toISO({ includeOffset: false, extendedZone: true })).toBe(
+    "1982-05-25T14:53:54.123[+05:30]"
+  );
+  expect(dt.setZone("UTC-3:30").toISO({ extendedZone: true })).toBe(
+    "1982-05-25T05:53:54.123-03:30[-03:30]"
+  );
+});
+
+test("DateTime#toISO({extendedZone}) round trips fixed offsets through fromISO", () => {
+  for (const offset of [-570, -210, -60, -30, 0, 30, 60, 330, 345, 825]) {
+    for (const includeOffset of [true, false]) {
+      const zoned = dt.setZone(offset),
+        parsed = DateTime.fromISO(zoned.toISO({ includeOffset, extendedZone: true }), {
+          setZone: true,
+        });
+      expect(parsed.toMillis()).toBe(zoned.toMillis());
+      expect(parsed.offset).toBe(offset);
+    }
+  }
+});
+
 test("DateTime#toISO({precision}) truncates time to desired precision", () => {
   expect(dt.toISO({ precision: "millisecond" })).toBe("1982-05-25T09:23:54.123Z");
   expect(dt.toISO({ precision: "second" })).toBe("1982-05-25T09:23:54Z");
