@@ -68,7 +68,7 @@ function simpleParse(...keys) {
 
 // ISO and SQL parsing
 const offsetRegex = /(?:([Zz])|([+-]\d\d)(?::?(\d\d))?)/;
-const isoExtendedZone = `(?:${offsetRegex.source}?(?:\\[(${ianaRegex.source})\\])?)?`;
+const isoExtendedZone = `(?:${offsetRegex.source}?(?:\\[(${ianaRegex.source}|[+-]\\d\\d:\\d\\d)\\])?)?`;
 const isoTimeBaseRegex = /(\d\d)(?::?(\d\d)(?::?(\d\d)(?:[.,](\d{1,30}))?)?)?/;
 const isoTimeRegex = RegExp(`${isoTimeBaseRegex.source}${isoExtendedZone}`);
 const isoTimeExtensionRegex = RegExp(`(?:[Tt]${isoTimeRegex.source})?`);
@@ -117,7 +117,15 @@ function extractISOOffset(match, cursor) {
 }
 
 function extractIANAZone(match, cursor) {
-  const zone = match[cursor] ? IANAZone.create(match[cursor]) : null;
+  const name = match[cursor];
+  let zone = null;
+  if (name) {
+    // the brackets can also hold an offset, e.g. [+05:30]
+    const offset = /^([+-]\d\d):(\d\d)$/.exec(name);
+    zone = offset
+      ? FixedOffsetZone.instance(signedOffset(offset[1], offset[2]))
+      : IANAZone.create(name);
+  }
   return [{}, zone, cursor + 1];
 }
 
