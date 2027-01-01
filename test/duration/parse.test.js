@@ -83,6 +83,43 @@ test("Duration.fromISO can parse fractions", () => {
   });
 });
 
+test("Duration.fromISO can parse fractions with a decimal comma", () => {
+  expect(Duration.fromISO("P1,5Y").toObject()).toEqual({
+    years: 1.5,
+  });
+  expect(Duration.fromISO("P1,5M").toObject()).toEqual({
+    months: 1.5,
+  });
+  expect(Duration.fromISO("P1,5W").toObject()).toEqual({
+    weeks: 1.5,
+  });
+  expect(Duration.fromISO("P1,5D").toObject()).toEqual({
+    days: 1.5,
+  });
+  expect(Duration.fromISO("PT0,5H").toObject()).toEqual({
+    hours: 0.5,
+  });
+  expect(Duration.fromISO("PT1,25M").toObject()).toEqual({
+    minutes: 1.25,
+  });
+  expect(Duration.fromISO("-PT1,5H").toObject()).toEqual({
+    hours: -1.5,
+  });
+  expect(Duration.fromISO("PT54M32,5S").toObject()).toEqual({
+    minutes: 54,
+    seconds: 32,
+    milliseconds: 500,
+  });
+  expect(Duration.fromISO("P-1,5D").toObject()).toEqual({
+    days: -1.5,
+  });
+  expect(Duration.fromISO("PT1,5H30.25S").toObject()).toEqual({
+    hours: 1.5,
+    seconds: 30,
+    milliseconds: 250,
+  });
+});
+
 const rejects = (s) => {
   expect(Duration.fromISO(s).isValid).toBe(false);
 };
