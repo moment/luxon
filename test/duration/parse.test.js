@@ -110,6 +110,14 @@ test("Duration.fromISO can parse fractions with a decimal comma", () => {
     seconds: 32,
     milliseconds: 500,
   });
+  expect(Duration.fromISO("P-1,5D").toObject()).toEqual({
+    days: -1.5,
+  });
+  expect(Duration.fromISO("PT1,5H30.25S").toObject()).toEqual({
+    hours: 1.5,
+    seconds: 30,
+    milliseconds: 250,
+  });
 });
 
 const rejects = (s) => {
