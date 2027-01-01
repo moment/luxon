@@ -162,7 +162,9 @@ export default class Formatter {
       month = (length, standalone) =>
         knownEnglish
           ? English.monthForDateTime(dt, length)
-          : string(standalone ? { month: length } : { month: length, day: "numeric" }, "month"),
+          : standalone
+          ? this.loc.standaloneMonth(dt, length)
+          : string({ month: length, day: "numeric" }, "month"),
       weekday = (length, standalone) =>
         knownEnglish
           ? English.weekdayForDateTime(dt, length)

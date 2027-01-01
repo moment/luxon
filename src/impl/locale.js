@@ -432,17 +432,13 @@ export default class Locale {
 
   months(length, format = false) {
     return listStuff(this, length, English.months, () => {
-      // Workaround for "ja" locale: formatToParts does not label all parts of the month
-      // as "month" and for this locale there is no difference between "format" and "non-format".
-      // As such, just use format() instead of formatToParts() and take the whole string
-      const monthSpecialCase = this.intl === "ja" || this.intl.startsWith("ja-");
-      format &= !monthSpecialCase;
-      const intl = format ? { month: length, day: "numeric" } : { month: length },
-        formatStr = format ? "format" : "standalone";
+      // for "ja" there is no difference between "format" and "standalone", see standaloneMonth()
+      format &= !this.isJapanese();
+      const formatStr = format ? "format" : "standalone";
       if (!this.monthsCache[formatStr][length]) {
-        const mapper = !monthSpecialCase
-          ? (dt) => this.extract(dt, intl, "month")
-          : (dt) => this.dtFormatter(dt, intl).format();
+        const mapper = format
+          ? (dt) => this.extract(dt, { month: length, day: "numeric" }, "month")
+          : (dt) => this.standaloneMonth(dt, length);
         this.monthsCache[formatStr][length] = mapMonths(mapper);
       }
       return this.monthsCache[formatStr][length];
@@ -500,6 +496,15 @@ export default class Locale {
     });
   }
 
+  standaloneMonth(dt, length) {
+    const intl = { month: length };
+    // Workaround for "ja" locale: formatToParts labels the 月 in "3月" as a literal instead of as
+    // part of the month, so use format() and take the whole string
+    return this.isJapanese()
+      ? this.dtFormatter(dt, intl).format()
+      : this.extract(dt, intl, "month");
+  }
+
   extract(dt, intlOpts, field) {
     const df = this.dtFormatter(dt, intlOpts),
       results = df.formatToParts(),
@@ -523,6 +528,10 @@ export default class Locale {
 
   listFormatter(opts = {}) {
     return getCachedLF(this.intl, opts);
+  }
+
+  isJapanese() {
+    return this.intl === "ja" || this.intl.startsWith("ja-");
   }
 
   isEnglish() {

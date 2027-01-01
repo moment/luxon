@@ -237,6 +237,31 @@ test("DateTime#toFormat('LLLL') returns the full standalone month name", () => {
   expect(dt.set({ month: 8 }).toFormat("LLLL")).toBe("August");
 });
 
+test("DateTime#toFormat('LLL') and ('LLLL') return the whole month name for ja", () => {
+  for (const locale of ["ja", "ja-JP"]) {
+    const ja = dt.setLocale(locale);
+    expect(ja.toFormat("LLL")).toBe("5月");
+    expect(ja.toFormat("LLLL")).toBe("5月");
+    expect(ja.toFormat("LLLLL")).toBe("5月");
+    expect(ja.toFormat("LLLL")).toBe(ja.monthLong);
+    // numeric and "format" months don't include the suffix
+    expect(ja.toFormat("L")).toBe("5");
+    expect(ja.toFormat("yyyy年MMMM月d日")).toBe("1982年5月25日");
+  }
+});
+
+test("DateTime#toFormat('LLLL') round trips through fromFormat for ja", () => {
+  const opts = { locale: "ja" };
+  for (let month = 1; month <= 12; month++) {
+    const date = DateTime.local(2024, month, 25, opts);
+    for (const format of ["d LLL yyyy", "d LLLL yyyy"]) {
+      expect(DateTime.fromFormat(date.toFormat(format), format, opts).toISODate()).toBe(
+        date.toISODate()
+      );
+    }
+  }
+});
+
 test("DateTime#toFormat('MMMMM' || 'LLLLL') returns the narrow month name", () => {
   expect(dt.toFormat("MMMMM")).toBe("M");
   expect(dt.toFormat("LLLLL")).toBe("M");
