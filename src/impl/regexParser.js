@@ -136,6 +136,7 @@ function extractISODuration(match) {
 
   const hasNegativePrefix = s[0] === "-";
   const negativeSeconds = secondStr && secondStr[0] === "-";
+  const milliseconds = parseMillis(millisecondsStr);
 
   const maybeNegate = (num, force = false) =>
     num !== undefined && (force || (num && hasNegativePrefix)) ? -num : num;
@@ -149,7 +150,7 @@ function extractISODuration(match) {
       hours: maybeNegate(parseFloating(hourStr)),
       minutes: maybeNegate(parseFloating(minuteStr)),
       seconds: maybeNegate(parseFloating(secondStr), secondStr === "-0"),
-      milliseconds: maybeNegate(parseMillis(millisecondsStr), negativeSeconds),
+      milliseconds: maybeNegate(negativeSeconds && milliseconds ? -milliseconds : milliseconds),
     },
   ];
 }
