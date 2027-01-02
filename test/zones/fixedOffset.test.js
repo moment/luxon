@@ -63,6 +63,16 @@ test("FixedOffsetZone.formatOffset prints the correct sign before the offset", (
   expect(FixedOffsetZone.instance(300).formatOffset(0, "short")).toBe("+05:00");
 });
 
+test("FixedOffsetZone.formatOffset pads single-digit minutes in narrow format", () => {
+  expect(FixedOffsetZone.instance(65).formatOffset(0, "narrow")).toBe("+1:05");
+  expect(FixedOffsetZone.instance(-5).formatOffset(0, "narrow")).toBe("-0:05");
+  expect(FixedOffsetZone.instance(90).formatOffset(0, "narrow")).toBe("+1:30");
+  expect(FixedOffsetZone.instance(300).formatOffset(0, "narrow")).toBe("+5");
+  const zone = FixedOffsetZone.instance(65);
+  expect(zone.name).toBe("UTC+1:05");
+  expect(FixedOffsetZone.parseSpecifier(zone.name)?.offset()).toBe(65);
+});
+
 test("FixedOffsetZone is valid when constructed with a numeric offset", () => {
   expect(new FixedOffsetZone(0).isValid).toBe(true);
   expect(new FixedOffsetZone(120).isValid).toBe(true);
