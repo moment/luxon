@@ -323,7 +323,7 @@ export function formatOffset(offset, format) {
     case "short":
       return `${sign}${padStart(hours, 2)}:${padStart(minutes, 2)}`;
     case "narrow":
-      return `${sign}${hours}${minutes > 0 ? `:${minutes}` : ""}`;
+      return `${sign}${hours}${minutes > 0 ? `:${padStart(minutes, 2)}` : ""}`;
     case "techie":
       return `${sign}${padStart(hours, 2)}${padStart(minutes, 2)}`;
     default:
